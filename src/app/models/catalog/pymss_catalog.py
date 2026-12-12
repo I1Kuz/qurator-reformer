@@ -1,4 +1,7 @@
-"""Catalog loader that translates packaged PyMSS model_catalog.json into ModelSpec entries (no torch/pymss import)."""
+"""Catalog loader that translates packaged PyMSS model_catalog.json into ModelSpec entries (no torch/pymss import).
+
+``pymss_model_catalog.json`` is bundled verbatim from ``pymss==2.5.0`` (MIT License, Copyright (c) 2025 KitsuneX07).
+"""
 
 from __future__ import annotations
 
