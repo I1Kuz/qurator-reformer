@@ -457,6 +457,9 @@ class WebTranslations:
     models_recommended: str
     models_favorites: str
     models_all_arch: str
+    models_all_categories: str
+    models_all_stems: str
+    models_no_matches: str
     models_count_fmt: str
     btn_use_model: str
     btn_download: str
@@ -564,6 +567,8 @@ class WebTranslations:
     dsp_addon_needed: str
     dsp_defaults: str
     dsp_edit_title: str
+    ai_edit_title: str
+    preset_clean: str
     dsp_group_addons: str
     dsp_group_cleanup: str
     dsp_group_master: str
@@ -1133,6 +1138,9 @@ _EN_TRANSLATIONS = AppTranslations(
         models_recommended='Recommended',
         models_favorites='Favorites',
         models_all_arch='All architectures',
+        models_all_categories='All categories',
+        models_all_stems='All stems',
+        models_no_matches='No matching models',
         models_count_fmt='{shown} of {total} models',
         btn_use_model='Use model',
         btn_download='Download',
@@ -1240,6 +1248,8 @@ _EN_TRANSLATIONS = AppTranslations(
         dsp_addon_needed='Needs the “{addon}” add-on (Models › Add-ons).',
         dsp_defaults='defaults',
         dsp_edit_title='Edit DSP Step',
+        ai_edit_title='Edit AI Model Step',
+        preset_clean='Clean',
         dsp_group_addons='Add-ons',
         dsp_group_cleanup='Clean-up',
         dsp_group_master='Mastering',
@@ -1793,6 +1803,9 @@ _UK_TRANSLATIONS = AppTranslations(
         models_recommended='Рекомендовані',
         models_favorites='Обрані',
         models_all_arch='Усі архітектури',
+        models_all_categories='Усі категорії',
+        models_all_stems='Усі стеми',
+        models_no_matches='Немає відповідних моделей',
         models_count_fmt='{shown} з {total} моделей',
         btn_use_model='Використати',
         btn_download='Завантажити',
@@ -1900,6 +1913,8 @@ _UK_TRANSLATIONS = AppTranslations(
         dsp_addon_needed='Потрібне доповнення «{addon}» (Моделі › Доповнення).',
         dsp_defaults='типові',
         dsp_edit_title='Редагувати DSP-крок',
+        ai_edit_title='Редагувати AI-крок',
+        preset_clean='Clean',
         dsp_group_addons='Доповнення',
         dsp_group_cleanup='Очищення',
         dsp_group_master='Мастеринг',

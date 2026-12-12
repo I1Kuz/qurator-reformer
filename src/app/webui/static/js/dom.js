@@ -5,7 +5,12 @@ export function h(tag, props = {}, ...children) {
   for (const [key, value] of Object.entries(props || {})) {
     if (value === undefined || value === null || value === false) continue;
     if (key === "class") el.className = value;
-    else if (key === "style") Object.assign(el.style, value);
+    else if (key === "style") {
+      for (const [sk, sv] of Object.entries(value)) {
+        if (sk.startsWith("--")) el.style.setProperty(sk, sv == null ? "" : String(sv));
+        else el.style[sk] = sv;
+      }
+    }
     else if (key === "dataset") Object.assign(el.dataset, value);
     else if (key.startsWith("on") && typeof value === "function") el.addEventListener(key.slice(2), value);
     else if (key in el && key !== "list") el[key] = value;
@@ -46,6 +51,49 @@ export function meter(label, valueText, fraction, cls = "") {
     label ? h("label", {}, h("span", {}, label), h("span", {}, valueText || "")) : null,
     h("div", { class: `bar ${cls}` }, h("i", { style: { width: `${pct.toFixed(1)}%` } })),
   );
+}
+
+/** Updates CSS ``--fill`` on an ``<input type="range">`` from its current value, min, and max. */
+export function syncRangeFill(el) {
+  if (!el) return;
+  const min = Number(el.min === "" ? 0 : el.min);
+  const max = Number(el.max === "" ? 100 : el.max);
+  const val = Number(el.value);
+  const pct = max > min && Number.isFinite(val)
+    ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100))
+    : 0;
+  el.style.setProperty("--fill", `${pct.toFixed(2)}%`);
+}
+
+/**
+ * Reusable ``<input type="range">`` whose cyan ``--fill`` bar stays in sync on creation,
+ * user drags, and programmatic ``range.setValue(v)`` updates.
+ */
+export function rangeSlider({ min = 0, max = 100, step = 1, value = 0, onInput, onChange, ...attrs } = {}) {
+  const el = h("input", {
+    type: "range",
+    min: String(min),
+    max: String(max),
+    step: String(step),
+    ...attrs,
+  });
+  el.value = String(value);
+  syncRangeFill(el);
+  el.addEventListener("input", (e) => {
+    syncRangeFill(el);
+    onInput?.(el.value, e);
+  });
+  if (onChange) {
+    el.addEventListener("change", (e) => {
+      syncRangeFill(el);
+      onChange(el.value, e);
+    });
+  }
+  el.setValue = (v) => {
+    el.value = String(v);
+    syncRangeFill(el);
+  };
+  return el;
 }
 
 export function toggle(checked, onChange, label) {

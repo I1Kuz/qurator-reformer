@@ -185,7 +185,7 @@ export function createMock(push) {
   };
   const chainsPayload = () => ({
     chains: [...builtinChains, ...userChains].map((c) => ({ ...c, validation: validateSpec(c) })),
-    available_models: models.map((m) => ({ id: m.id, name: m.name, architecture: m.architecture, installed: m.installed, stems: m.stems, derived: m.stems.includes("vocals") ? ["instrumental"] : [] })),
+    available_models: models.map((m) => ({ id: m.id, name: m.name, architecture: m.architecture, category: m.category || "", recommended: m.recommended || [], installed: m.installed, size_mb: m.size_mb || 0, stems: m.stems, derived: m.stems.includes("vocals") ? ["instrumental"] : [] })),
     dsp_operations: lab.dsp_operations,
   });
   const ok = (data) => Promise.resolve({ ok: true, data: structuredClone(data) });

@@ -632,7 +632,10 @@ class LabController:
                     "id": meta.id,
                     "name": meta.name,
                     "architecture": meta.architecture,
+                    "category": meta.category,
+                    "recommended": list(meta.recommended_tags),
                     "installed": bool(meta.installed),
+                    "size_mb": round(meta.size_bytes / 1_048_576) if meta.size_bytes else 0,
                     "stems": stems,
                     "derived": derived,
                 }
