@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -56,3 +57,19 @@ def test_find_uv_discovers_bundled_uv_exe(tmp_path: Path) -> None:
         patch.object(addons, "get_python_exe", return_value=tmp_path / "none" / "python.exe"),
     ):
         assert addons.find_uv() == bundled_uv
+
+
+def test_setup_iss_excludes_only_root_runtime_not_pythonnet_runtime() -> None:
+    """In Inno Setup with recursesubdirs, unanchored 'runtime' excludes _internal/pythonnet/runtime."""
+    iss_path = Path(__file__).resolve().parent.parent / "installer" / "setup.iss"
+    text = iss_path.read_text(encoding="utf-8")
+    files_lines = [line.strip() for line in text.splitlines() if "BS-RoFormer-Infer Studio\\*" in line]
+    assert len(files_lines) == 1
+    line = files_lines[0]
+    match = re.search(r'Excludes:\s*"([^"]+)"', line, flags=re.IGNORECASE)
+    assert match is not None
+    excludes = [part.strip().lower() for part in match.group(1).split(",") if part.strip()]
+    assert "\\runtime" in excludes
+    assert "\\runtime\\*" in excludes
+    assert "runtime" not in excludes
+    assert "runtime\\*" not in excludes
