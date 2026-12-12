@@ -1,7 +1,7 @@
 // SEPARATE page: SOURCE -> ENGINE -> OUTPUT, plus the ENGAGE bar.
 
 import { act } from "../actions.js";
-import { h, mount, panel, row, select, toast, toggle } from "../dom.js";
+import { h, mount, panel, rangeSlider, row, select, toast, toggle } from "../dom.js";
 import { store, t } from "../store.js";
 
 const OVERLAP_MIN = 1;
@@ -63,12 +63,13 @@ function enginePanel(s) {
   }
   const st = s.settings;
   const chunkOpts = s.choices.chunk_size_preset.map((c) => ({ value: c.key, label: c.label }));
-  const overlap = h("input", { type: "range", min: OVERLAP_MIN, max: OVERLAP_MAX, step: 1, value: st.overlap, "aria-label": t("settings.overlap", "Overlap") });
   const overlapVal = h("b", {}, String(st.overlap));
-  const syncFill = () => overlap.style.setProperty("--fill", `${((overlap.value - OVERLAP_MIN) / (OVERLAP_MAX - OVERLAP_MIN)) * 100}%`);
-  syncFill();
-  overlap.addEventListener("input", () => { overlapVal.textContent = overlap.value; syncFill(); });
-  overlap.addEventListener("change", () => act("update_settings", { overlap: Number(overlap.value) }));
+  const overlap = rangeSlider({
+    min: OVERLAP_MIN, max: OVERLAP_MAX, step: 1, value: st.overlap,
+    "aria-label": t("settings.overlap", "Overlap"),
+    onInput: (v) => { overlapVal.textContent = v; },
+    onChange: (v) => act("update_settings", { overlap: Number(v) }),
+  });
 
   const precisionOpts = s.choices.precision.map((p) => ({ value: p, label: p === "auto" ? t("settings.precision_auto", "Auto") : p.toUpperCase() }));
   const precisionValue = s.choices.precision.includes(st.precision) ? st.precision : "auto";

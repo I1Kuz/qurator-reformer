@@ -4,12 +4,35 @@ import { act } from "../actions.js";
 import { closeModal, h, meter, mount, panel, row, select, showMenuAt, showModal, toast, toggle } from "../dom.js";
 import { store, t } from "../store.js";
 
-const ui = { query: "", installedOnly: false, favoritesOnly: false, arch: "", sel: null, sort: "name" };
+const ui = { query: "", installedOnly: false, favoritesOnly: false, arch: "", stem: "", sel: null, sort: null, sortDir: 1, scrollTop: 0 };
 
 export async function loadModels() {
   const data = await act("list_models");
   if (data) store.models = data;
   return data;
+}
+
+function statusRank(m) {
+  return m.installed ? 2 : m.download ? 1 : 0;
+}
+
+function defaultSortDir(key) {
+  return key === "fav" || key === "stems" || key === "size" || key === "status" ? -1 : 1;
+}
+
+function compareModels(a, b) {
+  if (!ui.sort) {
+    return Number(b.installed) - Number(a.installed) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+  }
+  let cmp = 0;
+  if (ui.sort === "fav") cmp = Number(a.favorite) - Number(b.favorite);
+  else if (ui.sort === "name") cmp = a.name.localeCompare(b.name);
+  else if (ui.sort === "arch") cmp = a.architecture.localeCompare(b.architecture);
+  else if (ui.sort === "stems") cmp = a.stems.length - b.stems.length;
+  else if (ui.sort === "size") cmp = (a.size_mb || 0) - (b.size_mb || 0);
+  else if (ui.sort === "status") cmp = statusRank(a) - statusRank(b);
+  if (cmp !== 0) return cmp * ui.sortDir;
+  return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 }
 
 function filtered(models) {
@@ -18,12 +41,29 @@ function filtered(models) {
     .filter((m) => !ui.installedOnly || m.installed)
     .filter((m) => !ui.favoritesOnly || m.favorite)
     .filter((m) => !ui.arch || m.architecture === ui.arch)
+    .filter((m) => !ui.stem || (m.stems || []).includes(ui.stem))
     .filter((m) => !q || `${m.name} ${m.id} ${m.category} ${m.stems.join(" ")} ${m.author}`.toLowerCase().includes(q))
-    .sort((a, b) => {
-      if (ui.sort === "size") return a.size_mb - b.size_mb;
-      if (ui.sort === "arch") return a.architecture.localeCompare(b.architecture) || a.name.localeCompare(b.name);
-      return Number(b.favorite) - Number(a.favorite) || Number(b.installed) - Number(a.installed) || a.name.localeCompare(b.name);
-    });
+    .sort(compareModels);
+}
+
+function starIcon(active) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", `star-ico${active ? " on" : ""}`);
+  svg.setAttribute("aria-hidden", "true");
+  const poly = document.createElementNS(NS, "polygon");
+  poly.setAttribute("points", "12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26");
+  svg.append(poly);
+  return svg;
+}
+
+async function toggleModelFavorite(m) {
+  const res = await act("toggle_favorite", m.id);
+  if (res === undefined) return;
+  m.favorite = Boolean(res);
+  await loadModels();
+  rerender();
 }
 
 function rerender() {
@@ -313,7 +353,7 @@ function detail(m, s) {
   return panel(
     { title: t("web.nav_models", "Models"), sub: m.architecture, live: current },
     h("div", { class: "detail" },
-      h("h2", {}, m.favorite ? h("span", { class: "star" }, "★ ") : null, m.name),
+      h("h2", {}, m.favorite ? starIcon(true) : null, h("span", {}, m.name)),
       h("div", {}, m.recommended.map((x) => h("span", { class: "tag" }, x.replace(/_/g, " ")))),
       row("ID", m.id),
       row("Arch", m.architecture),
@@ -334,7 +374,7 @@ function detail(m, s) {
         h("div", { class: "btnrow", style: { marginTop: "0" } },
           h("button", {
             class: "ghost", type: "button", style: { flex: "1" },
-            onclick: async () => { await act("toggle_favorite", m.id); await loadModels(); rerender(); },
+            onclick: () => toggleModelFavorite(m),
           }, m.favorite ? `☆ ${t("web.btn_unfavorite", "Unfavorite")}` : `★ ${t("web.btn_favorite", "Favorite")}`),
           h("button", {
             type: "button", class: "icon", title: t("web.btn_more", "More actions"), "aria-label": t("web.btn_more", "More actions"), "aria-haspopup": "menu",
@@ -463,6 +503,7 @@ export function renderModels(root, s) {
   const list = filtered(all);
   if (!ui.sel || !all.some((m) => m.id === ui.sel)) ui.sel = data.selected || all[0]?.id || null;
   const archs = [...new Set(all.map((m) => m.architecture))].sort();
+  const stems = [...new Set(all.flatMap((m) => m.stems || []).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
   const search = h("input", { type: "search", placeholder: t("web.models_search", "Search models"), value: ui.query, "aria-label": t("web.models_search", "Search models") });
   search.addEventListener("input", () => {
@@ -478,25 +519,59 @@ export function renderModels(root, s) {
     tabSwitch(),
     h("div", { class: "filters" },
       search,
-      h("select", { onchange: (e) => { ui.arch = e.target.value; rerender(); } },
+      h("select", { "aria-label": t("web.models_all_arch", "All architectures"), onchange: (e) => { ui.arch = e.target.value; rerender(); } },
         h("option", { value: "" }, t("web.models_all_arch", "All architectures")),
         archs.map((a) => h("option", { value: a, selected: a === ui.arch }, a))),
+      h("select", { "aria-label": t("web.models_all_stems", "All stems"), onchange: (e) => { ui.stem = e.target.value; rerender(); } },
+        h("option", { value: "" }, t("web.models_all_stems", "All stems")),
+        stems.map((st) => h("option", { value: st, selected: st === ui.stem }, st))),
       toggle(ui.installedOnly, (v) => { ui.installedOnly = v; rerender(); }, t("web.models_installed_only", "Installed only")),
       toggle(ui.favoritesOnly, (v) => { ui.favoritesOnly = v; rerender(); }, t("web.models_favorites", "Favorites")),
     ),
   );
 
-  const head = (label, key) => h("th", { onclick: () => { ui.sort = key; rerender(); } }, label, ui.sort === key ? " ▾" : "");
+  const prevPb = root.querySelector(".models-catalog .pb");
+  const prevScroll = prevPb ? prevPb.scrollTop : ui.scrollTop;
+
+  const head = (label, key, cls = "") => h("th", {
+    class: `${cls}${ui.sort === key ? " sorted" : ""}`.trim(),
+    onclick: () => {
+      if (ui.sort === key) ui.sortDir *= -1;
+      else {
+        ui.sort = key;
+        ui.sortDir = defaultSortDir(key);
+      }
+      rerender();
+    },
+  }, label, ui.sort === key ? (ui.sortDir > 0 ? " ▴" : " ▾") : "");
   const table = h("table", { class: "models" },
-    h("colgroup", {}, h("col", {}), h("col", { style: { width: "22%" } }), h("col", { style: { width: "14%" } }), h("col", { style: { width: "11%" } }), h("col", { style: { width: "19%" } })),
-    h("thead", {}, h("tr", {}, head("Name", "name"), head("Arch", "arch"), h("th", {}, t("web.stems_label", "Stems")), head("Size", "size"), h("th", {}, "Status"))),
+    h("colgroup", {}, h("col", { style: { width: "32px" } }), h("col", {}), h("col", { style: { width: "21%" } }), h("col", { style: { width: "12%" } }), h("col", { style: { width: "11%" } }), h("col", { style: { width: "18%" } })),
+    h("thead", {}, h("tr", {},
+      head("★", "fav", "col-fav"),
+      head("Name", "name"),
+      head("Arch", "arch"),
+      head(t("web.stems_label", "Stems"), "stems"),
+      head("Size", "size"),
+      head("Status", "status"),
+    )),
     h("tbody", {},
       list.map((m) => h("tr", {
         class: `${m.id === ui.sel ? "sel" : ""} ${m.id === data.selected ? "cur" : ""}`,
         onclick: () => { ui.sel = m.id; rerender(); },
-        ondblclick: async () => { if (await act("select_model", m.id)) { await loadModels(); rerender(); } },
+        ondblclick: async () => { ui.sel = m.id; if (await act("select_model", m.id)) { await loadModels(); rerender(); } },
       },
-        h("td", { title: m.id }, m.favorite ? h("span", { class: "star" }, "★ ") : null, m.name),
+        h("td", { class: "col-fav" },
+          h("button", {
+            type: "button",
+            class: "fav-btn",
+            title: m.favorite ? t("web.btn_unfavorite", "Unfavorite") : t("web.btn_favorite", "Favorite"),
+            "aria-label": m.favorite ? t("web.btn_unfavorite", "Unfavorite") : t("web.btn_favorite", "Favorite"),
+            "aria-pressed": String(Boolean(m.favorite)),
+            onclick: (e) => { e.stopPropagation(); void toggleModelFavorite(m); },
+            ondblclick: (e) => { e.stopPropagation(); },
+          }, starIcon(m.favorite)),
+        ),
+        h("td", { title: m.id }, m.name),
         h("td", {}, m.architecture),
         h("td", { title: m.stems.join(", ") }, String(m.stems.length)),
         h("td", {}, m.size_mb ? `${m.size_mb} MB` : "—"),
@@ -520,8 +595,12 @@ export function renderModels(root, s) {
     }, t("web.btn_clean_storage", "Clean temp")),
   ];
   const sub = data.cache_mb != null ? t("web.cache_total_fmt", "Cache: {mb} MB", { mb: data.cache_mb }) : "catalog";
-  const catalog = panel({ title: t("web.nav_models", "Models"), sub, tools: catalogTools }, table);
-  catalog.querySelector(".pb").style.padding = "0";
+  const catalog = panel({ title: t("web.nav_models", "Models"), sub, cls: "models-catalog", tools: catalogTools }, table);
+  const catalogPb = catalog.querySelector(".pb");
+  catalogPb.style.padding = "0";
+  catalogPb.addEventListener("scroll", () => { ui.scrollTop = catalogPb.scrollTop; });
 
   mount(root, filters, catalog, detail(all.find((m) => m.id === ui.sel), s));
+  catalogPb.scrollTop = prevScroll;
+  ui.scrollTop = catalogPb.scrollTop;
 }

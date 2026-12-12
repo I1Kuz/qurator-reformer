@@ -1,7 +1,7 @@
 // Schema-driven DSP step editor (sliders / selects / toggles generated from lab_dsp_schema).
 
 import { act } from "../actions.js";
-import { closeModal, h, showModal, toggle } from "../dom.js";
+import { closeModal, h, rangeSlider, showModal, toggle } from "../dom.js";
 import { store, t } from "../store.js";
 
 export async function loadDspSchema(force = false) {
@@ -80,7 +80,6 @@ function fieldFor(p, values, onChange) {
   const enabled = !(p.optional && (cur === null || cur === undefined));
   const startVal = cur ?? p.min ?? 0;
   const num = h("input", { type: "number", step: String(p.step || 0.1), min: String(lo), max: String(p.max), value: fmtNum(startVal, p.step), "aria-label": p.label });
-  const range = h("input", { type: "range", step: String(p.step || 0.1), min: String(lo), max: String(p.max), value: String(startVal), "aria-label": p.label });
   const offTag = h("small", { class: "dim dsp-off" }, p.zero_disables && Number(startVal) === 0 ? t("web.dsp_off", "off") : "");
   const commit = (raw) => {
     let v = Number(raw);
@@ -89,8 +88,18 @@ function fieldFor(p, values, onChange) {
     onChange(p.key, p.kind === "int" ? Math.round(v) : v);
     offTag.textContent = p.zero_disables && v === 0 ? t("web.dsp_off", "off") : "";
   };
-  range.addEventListener("input", () => { num.value = fmtNum(range.value, p.step); commit(range.value); });
-  num.addEventListener("change", () => { range.value = num.value; commit(num.value); });
+  const range = rangeSlider({
+    min: lo,
+    max: p.max,
+    step: p.step || 0.1,
+    value: startVal,
+    "aria-label": p.label,
+    onInput: (val) => { num.value = fmtNum(val, p.step); commit(val); },
+  });
+  num.addEventListener("input", () => {
+    if (num.value !== "" && Number.isFinite(Number(num.value))) range.setValue(num.value);
+  });
+  num.addEventListener("change", () => { range.setValue(num.value); commit(num.value); });
   const setDisabled = (dis) => { num.disabled = dis; range.disabled = dis; };
   setDisabled(!enabled);
   const label = h("span", {}, p.label);
@@ -136,7 +145,6 @@ export async function openDspStepEditor(initial, onSave, { title } = {}) {
     ...groups.map(([label, list]) => h("optgroup", { label },
       ...list.filter((o) => ops.includes(o)).map((o) => h("option", { value: o, selected: o === op }, schema.operations[o].label)))));
   opSel.addEventListener("change", () => { op = opSel.value; values = {}; paint(); });
-  if (initial) opSel.disabled = true;
   paint();
 
   showModal({

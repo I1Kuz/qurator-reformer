@@ -18,6 +18,7 @@ const ui = {
 };
 
 const BAND_KEYS = ["sub", "low", "low_mid", "high_mid", "presence", "air"];
+const CLEAN_PRESET_ID = "__clean__";
 
 function labState(s) {
   return s?.lab || {
@@ -73,47 +74,164 @@ function nextStepId(prefix) {
   return `${prefix}_${idx}`;
 }
 
-function openAddModelModal() {
+function openModelStepModal(editIndex = null) {
   const models = store.chainsData?.available_models || [];
   if (!models.length) {
     toast("No models in catalog", "error");
     return;
   }
-  let chosenModelId = models[0].id;
-  const stemSel = h("select", {});
-  const fillStems = () => {
-    const m = models.find((x) => x.id === chosenModelId) || models[0];
-    const outs = [...(m.stems || []), ...(m.derived || [])];
-    stemSel.replaceChildren(...outs.map((st) => h("option", { value: st }, st)));
-  };
-  fillStems();
+  const editing = Number.isInteger(editIndex) ? ui.steps[editIndex] : null;
+  const isEdit = Boolean(editing && editing.kind === "separate");
 
-  const modelSel = select(
-    chosenModelId,
-    models.map((m) => ({ value: m.id, label: `${m.name} [${m.installed ? "✓" : "↓"}]` })),
-    (v) => { chosenModelId = v; fillStems(); },
-  );
+  let chosenModelId = isEdit ? editing.model_id : models[0].id;
+  if (!models.some((m) => m.id === chosenModelId)) chosenModelId = models[0].id;
+  let desiredStem = isEdit ? editing.stem_selector : "";
+  let query = "";
+  let archFilter = "";
+  let catFilter = "";
+  let stemFilter = "";
+  let installedOnly = false;
+
+  const uniqueSorted = (vals) => [...new Set(vals.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const archs = uniqueSorted(models.map((m) => m.architecture));
+  const cats = uniqueSorted(models.map((m) => m.category));
+  const stemsAll = uniqueSorted(models.flatMap((m) => [...(m.stems || []), ...(m.derived || [])]));
+
+  const stemSel = h("select", { "aria-label": "Output Stem" });
+  const listEl = h("div", { class: "lab-model-list", role: "listbox", "aria-label": "Models" });
+  const countEl = h("span", { class: "mini", style: { margin: "0" } });
+  const applyBtn = h("button", { type: "button", class: "primary" },
+    isEdit ? t("web.btn_apply", "Apply") : t("web.modal_confirm", "Add step"));
+
+  const fillStems = () => {
+    const m = models.find((x) => x.id === chosenModelId);
+    const outs = m ? [...(m.stems || []), ...(m.derived || [])] : [];
+    const target = outs.includes(desiredStem)
+      ? desiredStem
+      : (stemFilter && outs.includes(stemFilter) ? stemFilter : (outs[0] || ""));
+    stemSel.replaceChildren(...outs.map((st) => h("option", { value: st, selected: st === target }, st)));
+    stemSel.disabled = !outs.length;
+    desiredStem = stemSel.value;
+  };
+  stemSel.addEventListener("change", () => { desiredStem = stemSel.value; });
+
+  const matches = (m) => {
+    if (installedOnly && !m.installed) return false;
+    if (archFilter && m.architecture !== archFilter) return false;
+    if (catFilter && (m.category || "") !== catFilter) return false;
+    const allStems = [...(m.stems || []), ...(m.derived || [])];
+    if (stemFilter && !allStems.includes(stemFilter)) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    const hay = [
+      m.name, m.id, m.architecture, m.category || "",
+      ...(m.recommended || []), ...allStems,
+    ].join(" ").toLowerCase();
+    return hay.includes(q);
+  };
+
+  const paintList = () => {
+    const filtered = models.filter(matches);
+    if (filtered.length && !filtered.some((m) => m.id === chosenModelId)) {
+      chosenModelId = filtered[0].id;
+    } else if (!filtered.length) {
+      chosenModelId = "";
+    }
+    countEl.textContent = t("web.models_count_fmt", "{shown} of {total} models", {
+      shown: filtered.length, total: models.length,
+    });
+    if (!filtered.length) {
+      listEl.replaceChildren(h("div", { class: "empty" }, t("web.models_no_matches", "No matching models")));
+    } else {
+      listEl.replaceChildren(...filtered.map((m) => {
+        const metaText = [
+          m.architecture,
+          m.category,
+          (m.stems || []).join(", "),
+          ...(m.recommended || []),
+        ].filter(Boolean).join(" · ");
+        return h("button", {
+          type: "button",
+          role: "option",
+          "aria-selected": String(m.id === chosenModelId),
+          class: `lab-model-item${m.id === chosenModelId ? " sel" : ""}`,
+          onclick: () => {
+            chosenModelId = m.id;
+            for (const el of listEl.children) {
+              const on = el.dataset?.modelId === m.id;
+              el.classList.toggle("sel", on);
+              el.setAttribute("aria-selected", String(on));
+            }
+            fillStems();
+            applyBtn.disabled = !chosenModelId || !stemSel.value;
+          },
+          dataset: { modelId: m.id },
+        },
+          h("span", { class: "lab-model-item-main" },
+            h("b", { title: m.id }, m.name),
+            h("small", { title: metaText }, metaText),
+          ),
+          h("span", { class: m.installed ? "tag" : "tag warn" }, m.installed ? "✓" : "↓"),
+        );
+      }));
+    }
+    fillStems();
+    applyBtn.disabled = !chosenModelId || !stemSel.value;
+  };
+
+  const searchInput = h("input", {
+    type: "search",
+    value: query,
+    placeholder: t("web.models_search", "Search models"),
+    "aria-label": t("web.models_search", "Search models"),
+  });
+  searchInput.addEventListener("input", () => { query = searchInput.value; paintList(); });
+
+  applyBtn.addEventListener("click", async () => {
+    if (!chosenModelId || !stemSel.value) return;
+    const stem = stemSel.value;
+    const ok = await validateWithStep(() => {
+      if (isEdit) {
+        ui.steps[editIndex] = { ...editing, model_id: chosenModelId, stem_selector: stem };
+      } else {
+        ui.steps.push({ kind: "separate", step_id: nextStepId("sep"), model_id: chosenModelId, stem_selector: stem });
+      }
+    });
+    if (ok) closeModal();
+  });
+
+  paintList();
 
   showModal({
-    title: t("lab.btn_add_model", "+ AI Model Step"),
+    title: isEdit ? t("web.ai_edit_title", "Edit AI Model Step") : t("lab.btn_add_model", "+ AI Model Step"),
     sub: "separate step",
     body: [
-      h("div", { class: "row" }, h("span", {}, "Model"), modelSel),
+      h("div", { class: "lab-model-search" },
+        searchInput,
+        h("label", { style: { display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px" } },
+          toggle(installedOnly, (v) => { installedOnly = v; paintList(); }),
+          h("span", {}, t("web.models_installed_only", "Installed only")),
+        ),
+      ),
+      h("div", { class: "lab-model-filters" },
+        select(archFilter, [{ value: "", label: t("web.models_all_arch", "All architectures") }, ...archs.map((a) => ({ value: a, label: a }))],
+          (v) => { archFilter = v; paintList(); }),
+        select(catFilter, [{ value: "", label: t("web.models_all_categories", "All categories") }, ...cats.map((c) => ({ value: c, label: c }))],
+          (v) => { catFilter = v; paintList(); }),
+        select(stemFilter, [{ value: "", label: t("web.models_all_stems", "All stems") }, ...stemsAll.map((s) => ({ value: s, label: s }))],
+          (v) => { stemFilter = v; paintList(); }),
+      ),
+      h("div", { class: "lab-model-meta" }, countEl),
+      listEl,
       h("div", { class: "row" }, h("span", {}, "Output Stem"), stemSel),
     ],
     actions: [
       h("button", { type: "button", class: "ghost", onclick: closeModal }, t("web.modal_cancel", "Cancel")),
-      h("button", {
-        type: "button", class: "primary",
-        onclick: async () => {
-          ui.steps.push({ kind: "separate", step_id: nextStepId("sep"), model_id: chosenModelId, stem_selector: stemSel.value });
-          closeModal();
-          await revalidateCurrent();
-          rerender();
-        },
-      }, t("web.modal_confirm", "Add step")),
+      applyBtn,
     ],
   });
+  listEl.querySelector(".lab-model-item.sel")?.scrollIntoView({ block: "nearest" });
+  searchInput.focus();
 }
 
 async function validateWithStep(mutate) {
@@ -382,10 +500,13 @@ function pipelinePanel() {
   const activePreset = chains.find((c) => c.id === ui.presetId) || null;
   const val = ui.validation || { valid: true, errors: [], warnings: [], missing_model_ids: [], step_statuses: [] };
 
-  const presetOpts = chains.map((c) => ({
-    value: c.id,
-    label: c.builtin ? c.name : `${c.name} (${t("web.chain_custom_badge", "Custom")})`,
-  }));
+  const presetOpts = [
+    ...chains.map((c) => ({
+      value: c.id,
+      label: c.builtin ? c.name : `${c.name} (${t("web.chain_custom_badge", "Custom")})`,
+    })),
+    { value: CLEAN_PRESET_ID, label: t("web.preset_clean", "Clean") },
+  ];
   if (!ui.presetId) presetOpts.unshift({ value: "", label: `— ${t("web.suggested_chain", "Suggested chain (not saved)")} —` });
 
   const stepRows = ui.steps.map((step, i) => {
@@ -407,9 +528,13 @@ function pipelinePanel() {
         h("span", { class: `lab-step-kind ${step.kind}` }, step.kind === "separate" ? "AI" : "DSP"),
         h("div", { class: "lab-step-main" }, h("b", { title }, title), h("small", { title: desc }, desc)),
         statusTag,
-        step.kind === "dsp"
-          ? h("button", { type: "button", class: "icon", title: t("web.dsp_edit_title", "Edit DSP Step"), "aria-label": t("web.dsp_edit_title", "Edit DSP Step"), onclick: () => openEditDspModal(i) }, "✎")
-          : null,
+        h("button", {
+          type: "button",
+          class: "icon",
+          title: step.kind === "dsp" ? t("web.dsp_edit_title", "Edit DSP Step") : t("web.ai_edit_title", "Edit AI Model Step"),
+          "aria-label": step.kind === "dsp" ? t("web.dsp_edit_title", "Edit DSP Step") : t("web.ai_edit_title", "Edit AI Model Step"),
+          onclick: () => (step.kind === "dsp" ? openEditDspModal(i) : openModelStepModal(i)),
+        }, "✎"),
         h("button", {
           type: "button", class: "icon", disabled: i === 0,
           onclick: async () => {
@@ -445,6 +570,14 @@ function pipelinePanel() {
   },
     h("div", { class: "lab-preset-row" },
       select(ui.presetId || "", presetOpts, (id) => {
+        if (id === CLEAN_PRESET_ID) {
+          ui.presetId = CLEAN_PRESET_ID;
+          ui.steps = [];
+          ui.validation = null;
+          ui.suggestion = null;
+          rerender();
+          return;
+        }
         const chosen = chains.find((c) => c.id === id);
         if (!chosen) return;
         ui.presetId = chosen.id;
@@ -453,7 +586,7 @@ function pipelinePanel() {
         ui.suggestion = null;
         rerender();
       }),
-      h("button", { type: "button", onclick: openSavePresetModal }, t("lab.btn_save_preset", "Save...")),
+      h("button", { type: "button", disabled: !ui.steps.length, onclick: openSavePresetModal }, t("lab.btn_save_preset", "Save...")),
       h("button", {
         type: "button", class: "danger", disabled: !activePreset || activePreset.builtin,
         onclick: async () => {
@@ -478,14 +611,24 @@ function pipelinePanel() {
       : null,
     h("div", { class: "lab-steps" }, stepRows.length ? stepRows : h("div", { class: "empty" }, "Add steps below")),
     h("div", { class: "btnrow" },
-      h("button", { type: "button", onclick: openAddModelModal }, t("lab.btn_add_model", "+ AI Model Step")),
+      h("button", { type: "button", onclick: () => openModelStepModal(null) }, t("lab.btn_add_model", "+ AI Model Step")),
       h("button", { type: "button", onclick: openAddDspModal }, t("lab.btn_add_dsp", "+ DSP Step")),
       h("button", { type: "button", class: "ghost", onclick: async () => { await revalidateCurrent(); rerender(); } }, t("web.btn_validate_chain", "Validate")),
       (val.missing_model_ids || []).length
-        ? h("button", {
-            type: "button", class: "primary",
-            onclick: () => act("download_models", val.missing_model_ids),
-          }, `${t("lab.btn_download_missing", "Download Missing")} (${val.missing_model_ids.length})`)
+        ? (() => {
+            const byId = new Map((cdata.available_models || []).map((m) => [m.id, m]));
+            const missingIds = val.missing_model_ids;
+            const totalMb = missingIds.reduce((sum, id) => sum + (Number(byId.get(id)?.size_mb) || 0), 0);
+            const sizeText = totalMb >= 1024
+              ? `~${(totalMb / 1024).toFixed(2).replace(/\.00$/, "")} GB`
+              : totalMb > 0
+                ? `~${totalMb} MB`
+                : "";
+            return h("button", {
+              type: "button", class: "primary",
+              onclick: () => act("download_models", missingIds),
+            }, `${t("lab.btn_download_missing", "Download Missing")} (${missingIds.length}${sizeText ? `, ${sizeText}` : ""})`);
+          })()
         : null,
     ),
     (val.errors || []).length && !ui.steps.length ? h("div", { class: "st-err", style: { marginTop: "6px" } }, val.errors[0]) : null,

@@ -1,7 +1,7 @@
 // MIXER page: TRANSPORT -> CHANNEL STRIPS -> MASTER & EXPORT with surgical telemetry updates.
 
 import { act } from "../actions.js";
-import { fmtTimecode, h, mount, panel, select, toast, toggle } from "../dom.js";
+import { fmtTimecode, h, mount, panel, rangeSlider, select, toast, toggle } from "../dom.js";
 import { t } from "../store.js";
 import { suggestWhenAnalyzed } from "./lab.js";
 
@@ -82,8 +82,7 @@ export function updateMixerTelemetry(m) {
   if (refs.clipPill) refs.clipPill.classList.toggle("on", Boolean(m.clipped));
   if (refs.masterRange && !ui.draggingMaster) {
     const mp = Math.round((m.master_gain ?? 1) * 100);
-    refs.masterRange.value = String(mp);
-    refs.masterRange.style.setProperty("--fill", `${mp}%`);
+    refs.masterRange.setValue(mp);
     if (refs.masterPct) refs.masterPct.textContent = `${mp}%`;
   }
   if (refs.exportBtn) refs.exportBtn.disabled = Boolean(m.exporting || !m.has_session);
@@ -96,8 +95,7 @@ export function updateMixerTelemetry(m) {
     sr.btnMute.classList.toggle("on", Boolean(tr.mute));
     if (ui.draggingTrack !== tr.track_id) {
       const pct = Math.round((tr.gain ?? 1) * 100);
-      sr.range.value = String(pct);
-      sr.range.style.setProperty("--fill", `${(pct / 150) * 100}%`);
+      sr.range.setValue(pct);
       sr.pctEl.textContent = `${pct}%`;
     }
   }
@@ -235,23 +233,20 @@ export function renderMixer(root, s) {
       type: "button", class: `sm mute ${tr.mute ? "on" : ""}`,
       onclick: () => act("mixer_set_track", tr.track_id, null, !mixerState(store.state).tracks.find((x) => x.track_id === tr.track_id)?.mute, null),
     }, t("preview.mute_short", "M"));
-    const range = h("input", {
-      type: "range", min: 0, max: 150, step: 1, value: pct,
+    const range = rangeSlider({
+      min: 0, max: 150, step: 1, value: pct,
       "aria-label": `${tr.label} gain`,
-      style: { "--fill": `${(pct / 150) * 100}%` },
+      onInput: (raw) => {
+        const v = Number(raw);
+        pctEl.textContent = `${v}%`;
+        void act("mixer_set_track", tr.track_id, v / 100, null, null);
+      },
     });
     range.addEventListener("pointerdown", () => { ui.draggingTrack = tr.track_id; });
-    range.addEventListener("input", () => {
-      const v = Number(range.value);
-      pctEl.textContent = `${v}%`;
-      range.style.setProperty("--fill", `${(v / 150) * 100}%`);
-      void act("mixer_set_track", tr.track_id, v / 100, null, null);
-    });
     range.addEventListener("change", () => { ui.draggingTrack = null; });
     range.addEventListener("dblclick", () => {
-      range.value = "100";
+      range.setValue(100);
       pctEl.textContent = "100%";
-      range.style.setProperty("--fill", `${(100 / 150) * 100}%`);
       void act("mixer_set_track", tr.track_id, 1.0, null, null);
     });
     const peak = makeMeterBar((tr.peak || 0) * 100);
@@ -273,18 +268,16 @@ export function renderMixer(root, s) {
   // Master & Export
   const masterPctVal = Math.round((m.master_gain ?? 1) * 100);
   const masterPct = h("b", {}, `${masterPctVal}%`);
-  const masterRange = h("input", {
-    type: "range", min: 0, max: 100, step: 1, value: masterPctVal,
+  const masterRange = rangeSlider({
+    min: 0, max: 100, step: 1, value: masterPctVal,
     "aria-label": t("preview.master_vol", "Master Volume"),
-    style: { "--fill": `${masterPctVal}%` },
+    onInput: (raw) => {
+      const v = Number(raw);
+      masterPct.textContent = `${v}%`;
+      void act("mixer_set_master", v / 100);
+    },
   });
   masterRange.addEventListener("pointerdown", () => { ui.draggingMaster = true; });
-  masterRange.addEventListener("input", () => {
-    const v = Number(masterRange.value);
-    masterPct.textContent = `${v}%`;
-    masterRange.style.setProperty("--fill", `${v}%`);
-    void act("mixer_set_master", v / 100);
-  });
   masterRange.addEventListener("change", () => { ui.draggingMaster = false; });
 
   const meterL = makeMeterBar((m.master_peak_l || 0) * 100);
