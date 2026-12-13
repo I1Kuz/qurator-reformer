@@ -8,7 +8,7 @@ current_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(current_dir))
 
 from app.core.logging import setup_logging
-from app.core.paths import ensure_directories, get_models_dir
+from app.core.paths import ensure_directories, find_unused_user_runtime, get_models_dir
 
 
 def _enable_dpi_awareness() -> None:
@@ -47,6 +47,9 @@ def main() -> None:
     os.environ["BS_ROFORMER_MODELS_PATH"] = str(get_models_dir())
 
     logger = setup_logging()
+    unused_runtime = find_unused_user_runtime()
+    if unused_runtime is not None:
+        logger.warning("Unused per-user AI runtime (the shared one is used); you can delete it: %s", unused_runtime)
 
     from app.webui.app import run_web_ui, webview_available
 

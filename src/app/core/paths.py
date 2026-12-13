@@ -98,6 +98,22 @@ def get_python_exe() -> Path:
     return Path(sys.executable)
 
 
+def _has_runtime(runtime_dir: Path) -> bool:
+    return (runtime_dir / "python.exe").is_file() or (runtime_dir / "Scripts" / "python.exe").is_file()
+
+
+def find_unused_user_runtime() -> Path | None:
+    """Per-user runtime left over from an older install while the shared {app}/runtime is used.
+
+    Admin installs of v1.0.0 put the runtime in the admin's %LOCALAPPDATA%; it is never deleted
+    automatically, only reported so the user can remove it.
+    """
+    user_runtime = get_app_data_dir() / "runtime"
+    if _has_runtime(get_application_dir() / "runtime") and _has_runtime(user_runtime):
+        return user_runtime
+    return None
+
+
 def is_usable_external_python(python_exe: Path) -> bool:
     """True when python_exe exists on disk and will not recursively re-spawn a frozen GUI .exe."""
     if not python_exe.is_file():

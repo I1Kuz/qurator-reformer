@@ -41,7 +41,10 @@ if ($Shared -and -not (Test-IsAdmin)) {
 }
 
 $SharedCacheDir = ""
+$PythonInstallArgs = @("python", "install", "3.12")
 if ($Shared) {
+    # No ~\.local\bin shim or HKCU (PEP 514) entry: they would dangle after uninstall.
+    $PythonInstallArgs += @("--no-bin", "--no-registry")
     # Every file of an all-users runtime must be readable by any user of the PC.
     # Base interpreter next to the venv, not in this (admin) user's %APPDATA%\uv\python.
     $env:UV_PYTHON_INSTALL_DIR = Join-Path (Split-Path -Parent $TargetDir) "runtime-python"
@@ -83,7 +86,7 @@ Write-Host "Using uv: $UvExe"
 Write-Host "Installing Python 3.12 and AI runtime ($Mode) into: $TargetDir"
 
 try {
-    & $UvExe python install 3.12
+    & $UvExe @PythonInstallArgs
     if ($LASTEXITCODE -ne 0) { throw "uv python install 3.12 failed ($LASTEXITCODE)" }
 
     if (-not (Test-Path -LiteralPath $ProjectDir\pyproject.toml)) {

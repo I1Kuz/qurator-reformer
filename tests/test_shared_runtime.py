@@ -142,3 +142,39 @@ def test_install_script_keeps_shared_runtime_readable_for_all_users() -> None:
     # Users cannot write __pycache__ under Program Files: ship .pyc files.
     assert '$env:UV_COMPILE_BYTECODE = "1"' in shared_block
     assert "UV_CACHE_DIR" in shared_block
+
+
+def test_install_script_leaves_no_shims_outside_shared_runtime() -> None:
+    ps1 = _PS1.read_text(encoding="utf-8")
+    assert "& $UvExe python install" not in ps1
+    assert '$PythonInstallArgs = @("python", "install", "3.12")' in ps1
+    assert "& $UvExe @PythonInstallArgs" in ps1
+    # No ~\.local\bin shim or HKCU PEP 514 entry pointing into {app}\runtime-python.
+    shared_block = ps1.split("if ($Shared) {", 1)[1].split("\n}", 1)[0]
+    assert '$PythonInstallArgs += @("--no-bin", "--no-registry")' in shared_block
+
+
+def test_unused_user_runtime_reported_when_shared_runtime_in_use(tmp_path: Path) -> None:
+    app_dir = tmp_path / "app"
+    appdata = tmp_path / "appdata"
+    _touch(appdata / "runtime" / "Scripts" / "python.exe")
+    _touch(app_dir / "runtime" / "Scripts" / "python.exe")
+    with (
+        patch.object(paths, "get_application_dir", return_value=app_dir),
+        patch.object(paths, "get_app_data_dir", return_value=appdata),
+    ):
+        assert paths.find_unused_user_runtime() == appdata / "runtime"
+
+
+def test_no_unused_user_runtime_without_shared_runtime(tmp_path: Path) -> None:
+    app_dir = tmp_path / "app"
+    appdata = tmp_path / "appdata"
+    _touch(appdata / "runtime" / "Scripts" / "python.exe")
+    with (
+        patch.object(paths, "get_application_dir", return_value=app_dir),
+        patch.object(paths, "get_app_data_dir", return_value=appdata),
+    ):
+        assert paths.find_unused_user_runtime() is None
+        _touch(app_dir / "runtime" / "python.exe")
+        (appdata / "runtime" / "Scripts" / "python.exe").unlink()
+        assert paths.find_unused_user_runtime() is None
