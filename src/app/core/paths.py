@@ -76,8 +76,9 @@ def get_src_dir() -> Path:
 def get_python_exe() -> Path:
     """Returns the Python executable to run the worker process.
 
-    1. In a bundled Windows distribution, prefers {app}/runtime/(Scripts/)python.exe.
-    2. In user AppData runtime (created by installer or setup_runtime.bat).
+    1. {app}/runtime/(Scripts/)python.exe: the all-users runtime of an admin install, shared by
+       every Windows user of the PC (or a runtime bundled with a portable build).
+    2. In user AppData runtime (per-user install or setup_runtime.bat).
     3. Otherwise (in development or virtualenv), uses the current sys.executable.
     """
     candidates = (
