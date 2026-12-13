@@ -45,13 +45,14 @@ def _show_fatal_error(title: str, message: str) -> None:
 def main() -> None:
     _enable_dpi_awareness()
     ensure_directories()
+    logger = setup_logging()
     # Weights folder shared by all users of this PC when possible; exported to the worker via env.
     models_location = activate_models_location()
+    logger.info("Models folder: %s (%s)", models_location.path, models_location.kind)
+    # After logging is set up, so failed moves are logged.
     _ = migrate_user_metadata(get_legacy_user_models_dir(), get_user_data_dir())
     # Force the library to use our models directory
     os.environ["BS_ROFORMER_MODELS_PATH"] = str(models_location.path)
-
-    logger = setup_logging()
 
     from app.webui.app import run_web_ui, webview_available
 

@@ -34,6 +34,14 @@ function modelsFolderPanel(storage) {
   return panel({ title: t("models_storage.section", "Models folder") },
     setRow(t("models_storage.active_folder", "Active folder"), h("span", { class: "path", title: storage.models_dir }, storage.models_dir)),
     h("div", { class: "dim", style: { fontSize: "11px" } }, kindText + sharedNote),
+    storage.configured_unavailable
+      ? h("div", { class: "st-err", style: { fontSize: "11px", marginTop: "4px" } },
+          t("models_storage.configured_unavailable", "The models folder {path} is not available. Using {active} until it is back.",
+            { path: storage.configured, active: storage.models_dir }))
+      : null,
+    storage.migrating
+      ? h("div", { class: "st-run", style: { fontSize: "11px", marginTop: "4px" } }, t("models_storage.migrating", "Moving downloaded models to the shared folder..."))
+      : null,
     storage.restart_required
       ? h("div", { class: "st-warn", style: { fontSize: "11px", marginTop: "4px" } },
           `${storage.configured || t("models_storage.btn_reset", "Use default")} · ${t("models_storage.restart_required", "Restart the app to use the new models folder.")}`)

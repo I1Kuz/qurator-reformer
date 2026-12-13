@@ -5,6 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -166,3 +169,59 @@ def test_user_metadata_moves_to_user_root(tmp_path: Path) -> None:
     assert migrate_user_metadata(legacy, user_root) == []
     assert (user_root / "benchmarks.json").read_text(encoding="utf-8") == "[]"
     assert os.path.isfile(legacy / "benchmarks.json")
+
+
+def _sddl(path: Path, tmp: Path) -> str:
+    """Security descriptor as SDDL (SID based, so independent of the Windows display language)."""
+    out = tmp / f"acl_{path.name}.txt"
+    icacls = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32" / "icacls.exe"
+    res = subprocess.run([str(icacls), str(path), "/save", str(out), "/Q"], capture_output=True, check=False)
+    assert res.returncode == 0, res.stdout
+    return out.read_bytes().decode("utf-16")
+
+
+def test_moved_files_inherit_shared_dir_acl(tmp_path: Path) -> None:
+    """A same-volume NTFS move keeps the source ACL; migrated weights must get the shared folder's ACEs."""
+    src, dst = tmp_path / "u", tmp_path / "s"
+    _ = _make_ready(src)
+    dst.mkdir()
+    if sys.platform == "win32":
+        icacls = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32" / "icacls.exe"
+        # Everyone (S-1-1-0) Modify, inherited by children - like the installer's users-modify on ProgramData.
+        grant = subprocess.run([str(icacls), str(dst), "/grant", "*S-1-1-0:(OI)(CI)M", "/Q"], capture_output=True, check=False)
+        assert grant.returncode == 0, grant.stdout
+    report = migrate_weights(src, dst)
+    assert report.moved == ["pymss_engine/m.one/1.0.0"]
+    rev = dst / "pymss_engine" / "m.one" / "1.0.0"
+    if sys.platform == "win32":
+        for name in ("w.ckpt", "c.yaml", ".ready.json"):
+            sddl = _sddl(rev / name, tmp_path)
+            assert re.search(r"\(A;ID;[^;]*;;;WD\)", sddl), (name, sddl)
+    assert (rev / "w.ckpt").read_bytes() == W
+
+
+def test_acl_reset_failure_falls_back_to_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    resets: list[Path] = []
+    copied: list[str] = []
+    real_copy = sm._copy_file  # pyright: ignore[reportPrivateUsage]
+
+    def _failing_reset(path: Path) -> bool:
+        resets.append(path)
+        return False
+
+    def _spy_copy(s: Path, d: Path) -> None:
+        copied.append(s.name)
+        real_copy(s, d)
+
+    monkeypatch.setattr(sm, "_reset_acl", _failing_reset)
+    monkeypatch.setattr(sm, "_copy_file", _spy_copy)
+    src, dst = tmp_path / "u", tmp_path / "s"
+    _ = _make_ready(src)
+    report = migrate_weights(src, dst)
+    assert report.moved == ["pymss_engine/m.one/1.0.0"]
+    rev = dst / "pymss_engine" / "m.one" / "1.0.0"
+    assert resets == [rev]
+    # Renamed files are rewritten as fresh copies, which take the destination's inherited ACL.
+    assert {"w.ckpt", "c.yaml"} <= set(copied)
+    assert (rev / "w.ckpt").read_bytes() == W and (rev / "c.yaml").read_bytes() == C
+    assert not list(rev.glob("*.part"))

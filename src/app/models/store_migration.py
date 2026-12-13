@@ -10,6 +10,8 @@ from __future__ import annotations
 import contextlib
 import os
 import shutil
+import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -76,9 +78,49 @@ def _copy_file(src: Path, dst: Path) -> None:
         os.fsync(fout.fileno())
 
 
-def _transfer_file(src: Path, dst: Path) -> None:
-    if _try_rename(src, dst):
-        return
+def _icacls_exe() -> Path | None:
+    root = os.environ.get("SYSTEMROOT") or os.environ.get("WINDIR")
+    if not root:
+        return None
+    exe = Path(root) / "System32" / "icacls.exe"
+    return exe if exe.is_file() else None
+
+
+def _reset_acl(path: Path) -> bool:
+    """Makes path and its children re-inherit the parent ACL.
+
+    A same-volume NTFS move keeps the source file's (per-user) security descriptor, so without this other
+    users of the PC could not read or delete migrated weights in the shared folder.
+    """
+    if sys.platform != "win32":
+        return True
+    exe = _icacls_exe()
+    if exe is None:
+        return False
+    try:
+        res = subprocess.run(
+            [str(exe), str(path), "/reset", "/T", "/Q"],
+            capture_output=True,
+            timeout=300,
+            check=False,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        logger.warning("icacls /reset failed for %s: %s", path, exc)
+        return False
+    if res.returncode != 0:
+        logger.warning("icacls /reset failed for %s (exit %d)", path, res.returncode)
+    return res.returncode == 0
+
+
+def _rewrite_as_copies(dst_dir: Path) -> None:
+    """Fallback when the ACL reset fails: fresh copies take the destination's inherited ACL."""
+    for item in sorted(dst_dir.iterdir()):
+        if item.is_file() and item.name not in _SKIP_FILES and not item.name.endswith(".part"):
+            _copy_verified(item, item)
+
+
+def _copy_verified(src: Path, dst: Path) -> None:
     part = dst.with_name(f"{dst.name}.migrate.part")
     try:
         _copy_file(src, part)
@@ -88,7 +130,18 @@ def _transfer_file(src: Path, dst: Path) -> None:
     finally:
         with contextlib.suppress(OSError):
             part.unlink(missing_ok=True)
+
+
+def _transfer_file(src: Path, dst: Path) -> None:
+    """Moves one file: rename on the same volume (keeps the source ACL), else verified copy."""
+    if _try_rename(src, dst):
+        return
+    _copy_verified(src, dst)
     # The copied source stays until the destination marker is committed (see _remove_source).
+
+
+def _has_payload(dst_dir: Path) -> bool:
+    return any(p.is_file() and p.name not in _SKIP_FILES for p in dst_dir.iterdir())
 
 
 def _remove_source(rev_dir: Path) -> None:
@@ -128,6 +181,9 @@ def _migrate_one(rev_dir: Path, dst_dir: Path, label: str, report: MigrationRepo
                 for item in sorted(rev_dir.iterdir()):
                     if item.is_file() and item.name not in _SKIP_FILES:
                         _transfer_file(item, dst_dir / item.name)
+                # Also covers files renamed by an interrupted earlier run.
+                if _has_payload(dst_dir) and not _reset_acl(dst_dir):
+                    _rewrite_as_copies(dst_dir)
                 marker_part = dst_dir / f"{_READY}.part"
                 _copy_file(rev_dir / _READY, marker_part)
                 os.replace(marker_part, dst_dir / _READY)

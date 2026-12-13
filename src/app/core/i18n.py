@@ -618,6 +618,9 @@ class ModelsStorageTranslations:
     err_NOT_A_DIRECTORY: str
     err_INSIDE_INSTALL_DIR: str
     err_NOT_WRITABLE: str
+    configured_unavailable: str
+    migration_done: str
+    migration_failed: str
 
 
 @final
@@ -1314,6 +1317,9 @@ _EN_TRANSLATIONS = AppTranslations(
         err_NOT_A_DIRECTORY="The folder does not exist.",
         err_INSIDE_INSTALL_DIR="The folder cannot be inside the app installation folder.",
         err_NOT_WRITABLE="The app cannot write to this folder.",
+        configured_unavailable="The models folder {path} is not available. Using {active} until it is back.",
+        migration_done="Downloaded models moved to the shared folder.",
+        migration_failed="Some models could not be moved to the shared folder. The app will retry at next start.",
     ),
 )
 
@@ -1993,6 +1999,9 @@ _UK_TRANSLATIONS = AppTranslations(
         err_NOT_A_DIRECTORY="Папка не існує.",
         err_INSIDE_INSTALL_DIR="Папка не може бути всередині папки встановлення застосунку.",
         err_NOT_WRITABLE="Застосунок не може записувати в цю папку.",
+        configured_unavailable="Папка моделей {path} недоступна. Поки вона не з'явиться, використовується {active}.",
+        migration_done="Завантажені моделі перенесено у спільну папку.",
+        migration_failed="Деякі моделі не вдалося перенести у спільну папку. Застосунок спробує знову під час наступного запуску.",
     ),
 )
 

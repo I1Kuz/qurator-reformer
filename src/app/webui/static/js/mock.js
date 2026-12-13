@@ -164,7 +164,7 @@ export function createMock(push) {
     model: card,
     queue: { running: true, preparing: false, counts: { pending: 1, done: 1, failed: 1 }, jobs },
     downloads: { active: null, fraction: 0, pending: [] },
-    storage: { models_dir: "C:/ProgramData/BSRoFormer Studio/models", kind: "shared", shared: true, configured: "", restart_required: false },
+    storage: { models_dir: "C:/ProgramData/BSRoFormer Studio/models", kind: "shared", shared: true, configured: "", restart_required: false, configured_unavailable: false, migrating: false },
     mixer,
     lab,
     bench,

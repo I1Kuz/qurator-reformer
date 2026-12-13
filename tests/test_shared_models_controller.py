@@ -19,12 +19,19 @@ from app.ui_core.controller import AppController, ControllerError
 from tests.test_webui_controller import FakeQueue
 
 
-def _controller(tmp_path: Path, *, kind: str = "shared", legacy_store: Path | None = None) -> AppController:
+def _controller(
+    tmp_path: Path,
+    *,
+    kind: str = "shared",
+    legacy_store: Path | None = None,
+    startup_models_dir: str = "",
+) -> AppController:
     settings_dir = tmp_path / "settings"
     settings_dir.mkdir(parents=True, exist_ok=True)
     with patch("app.storage.settings.get_settings_dir", return_value=settings_dir):
         sm = SettingsManager()
     sm.settings_file = settings_dir / "settings.json"
+    sm.settings.models_dir = startup_models_dir
     shared = tmp_path / "shared"
     mm = ModelManager(
         artifact_store=ArtifactStore(shared / "artifact_store", user_root=tmp_path / "user", legacy_cache_dirs=[]),
@@ -50,6 +57,8 @@ def test_state_reports_active_models_folder(tmp_path: Path) -> None:
         "shared": True,
         "configured": "",
         "restart_required": False,
+        "configured_unavailable": False,
+        "migrating": False,
     }
     assert _controller(tmp_path / "b", kind="user").get_state()["storage"]["shared"] is False
 
@@ -106,20 +115,57 @@ def test_delete_permission_error_is_reported(tmp_path: Path) -> None:
     assert str((tmp_path / "shared").resolve()) in exc.value.message
 
 
-def test_boot_migration_moves_user_models_into_shared_store(tmp_path: Path) -> None:
+def _legacy_store(tmp_path: Path) -> Path:
     legacy = tmp_path / "legacy" / "artifact_store"
     rev = legacy / "demucs_infer" / "m.x" / "1.0.0"
     rev.mkdir(parents=True)
     _ = (rev / "w.th").write_bytes(b"w" * 64)
     _ = (rev / ".ready.json").write_text("{}", encoding="utf-8")
-    ctl = _controller(tmp_path, legacy_store=legacy)
-    messages: list[str] = []
-    ctl.set_emitter(lambda kind, payload: messages.append(str(payload.get("message"))) if kind == "boot" else None)
-    report = ctl.migrate_models_store()
-    assert report is not None and report.moved == ["demucs_infer/m.x/1.0.0"]
+    return legacy
+
+
+def test_migration_runs_in_background_after_boot(tmp_path: Path) -> None:
+    ctl = _controller(tmp_path, legacy_store=_legacy_store(tmp_path))
+    events: list[tuple[str, dict[str, object]]] = []
+    ctl.set_emitter(lambda kind, payload: events.append((kind, payload)))
+    thread = ctl.start_background_tasks()
+    assert thread is not None and thread.daemon
+    thread.join(timeout=30)
+    assert not thread.is_alive()
     assert (tmp_path / "shared" / "artifact_store" / "demucs_infer" / "m.x" / "1.0.0" / "w.th").is_file()
-    assert any("shared folder" in m for m in messages)
-    assert _controller(tmp_path / "c").migrate_models_store() is None
+    phases = [p.get("phase") for k, p in events if k == "models_migration"]
+    assert phases == ["started", "done"]
+    done = next(p for k, p in events if k == "models_migration" and p.get("phase") == "done")
+    assert done["moved"] == 1 and done["pending"] is False
+    assert "shared folder" in str(next(p for k, p in events if k == "models_migration")["message"])
+    assert ("state" in [k for k, _p in events]) and ctl.get_state()["storage"]["migrating"] is False
+    assert _controller(tmp_path / "c").start_background_tasks() is None
+
+
+def test_migration_errors_are_logged_and_reported(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    ctl = _controller(tmp_path, legacy_store=_legacy_store(tmp_path))
+    events: list[tuple[str, dict[str, object]]] = []
+    ctl.set_emitter(lambda kind, payload: events.append((kind, payload)))
+    with patch("app.ui_core.models_storage.migrate_weights", side_effect=RuntimeError("disk on fire")):
+        thread = ctl.start_background_tasks()
+        assert thread is not None
+        thread.join(timeout=30)
+    assert [p.get("phase") for k, p in events if k == "models_migration"] == ["started", "failed"]
+    assert "disk on fire" in caplog.text
+    assert ctl.get_state()["storage"]["migrating"] is False
+
+
+def test_unavailable_configured_folder_is_reported(tmp_path: Path) -> None:
+    ctl = _controller(tmp_path, startup_models_dir="D:\\Unplugged\\Models")
+    storage = ctl.get_state()["storage"]
+    assert storage["configured_unavailable"] is True
+    assert storage["configured"] == "D:\\Unplugged\\Models"
+    events: list[tuple[str, dict[str, object]]] = []
+    ctl.set_emitter(lambda kind, payload: events.append((kind, payload)))
+    _ = ctl.start_background_tasks()
+    warnings = [p for k, p in events if k == "error"]
+    assert warnings and "D:\\Unplugged\\Models" in str(warnings[0]["message"])
+    assert _controller(tmp_path / "b").get_state()["storage"]["configured_unavailable"] is False
 
 
 def test_bridge_models_folder_calls(tmp_path: Path) -> None:

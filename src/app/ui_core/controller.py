@@ -51,13 +51,20 @@ from app.models.contracts import ModelSource, ModelSpec
 from app.models.download_queue import DownloadEvent, DownloadQueue
 from app.models.local_store import LocalImportError, LocalStoragePolicy, find_sibling_config
 from app.models.manager import ModelManager, ModelMetadata
-from app.models.store_migration import MigrationReport, migrate_weights
+from app.models.store_migration import MigrationReport
 from app.storage.settings import MIRROR_SETTING_CHOICES, PRECISION_CHOICES, SettingsManager
 from app.ui_core.bench import BenchController
 from app.ui_core.errors import ControllerError, Emit
 from app.ui_core.lab import LabController
 from app.ui_core.mixer import MixerController
-from app.ui_core.models_storage import permission_error, storage_state, validated_models_dir
+from app.ui_core.models_storage import (
+    ModelsMigrationTask,
+    configured_unavailable,
+    permission_error,
+    storage_state,
+    unavailable_warning,
+    validated_models_dir,
+)
 from app.ui_core.params import compact_overrides, extra_param_keys, format_value, resolve_export_selection
 
 logger = get_logger(__name__)
@@ -152,8 +159,13 @@ class AppController:
         self.models_location: ModelsLocation = models_location or ModelsLocation(
             self.model_manager.get_managed_cache_dir().parent, "user"
         )
-        self._legacy_store_dir: Path | None = legacy_store_dir
         self._startup_models_dir: str = self.settings.models_dir
+        self._models_migration: ModelsMigrationTask = ModelsMigrationTask(
+            legacy_store_dir,
+            self.model_manager.get_managed_cache_dir(),
+            emit=self._emit,
+            on_changed=self._on_models_migrated,
+        )
         self.hardware: HardwareDetector = hardware or HardwareDetector()
         self.benchmark_store: BenchmarkStore = BenchmarkStore(self.model_manager.get_user_data_dir() / "benchmarks.json")
         self.model_manager.set_measured_vram_provider(self._measured_vram_for)
@@ -220,8 +232,6 @@ class AppController:
     def boot(self) -> bool:
         """Blocking startup (call from a background thread): worker, hardware, registry, settings migration."""
         t = get_translations()
-        with contextlib.suppress(Exception):
-            _ = self.migrate_models_store()
         self._boot_step(t.loading.starting_worker)
         ok = self.queue_manager.start()
         if ok and self.queue_manager.client.ready_payload is not None:
@@ -238,21 +248,22 @@ class AppController:
             self._migrate_settings()
         self._emit("boot_done", {"ok": ok})
         self._emit("state", self.get_state())
+        _ = self.start_background_tasks()
         return ok
 
+    def start_background_tasks(self) -> threading.Thread | None:
+        """After boot: warn about an unavailable models folder and move old per-user models in the background."""
+        if configured_unavailable(self.models_location, self._startup_models_dir):
+            self._emit("error", {"message": unavailable_warning(self.models_location, self._startup_models_dir)})
+        return self._models_migration.start()
+
+    def _on_models_migrated(self) -> None:
+        self.model_manager.refresh_installed_status(verify_sha256=False)
+        self._emit("state", self.get_state())
+
     def migrate_models_store(self) -> MigrationReport | None:
-        """Moves models downloaded into the old per-user store into the active (shared) store."""
-        src = self._legacy_store_dir
-        dst = self.model_manager.get_managed_cache_dir()
-        if src is None or not src.is_dir() or src.resolve() == dst.resolve():
-            return None
-        if not any(src.glob("*/*/*/.ready.json")):
-            return None
-        self._boot_step(get_translations().models_storage.migrating)
-        report = migrate_weights(src, dst)
-        if report.changed:
-            self.model_manager.refresh_installed_status(verify_sha256=False)
-        return report
+        """Synchronously moves models from the old per-user store into the active (shared) store."""
+        return self._models_migration.run_now()
 
     def set_models_dir(self, raw: object) -> dict[str, Any]:
         """Saves a validated models folder ('' = automatic); it takes effect after a restart."""
@@ -389,7 +400,12 @@ class AppController:
                 "mixer": self.mixer.state(),
                 "lab": self.lab.state(),
                 "bench": self.bench.state(),
-                "storage": storage_state(self.models_location, s.models_dir, self._startup_models_dir),
+                "storage": storage_state(
+                    self.models_location,
+                    s.models_dir,
+                    self._startup_models_dir,
+                    migrating=self._models_migration.running,
+                ),
             }
 
     def queue_snapshot(self) -> dict[str, Any]:
