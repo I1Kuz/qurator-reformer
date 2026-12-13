@@ -22,6 +22,7 @@ from app.audio_engine.client import AudioPlayerClient
 from app.core.hardware import HardwareDetector
 from app.core.i18n import LANGUAGE_DISPLAY_NAMES, ModelDialogTranslations, get_translations, set_current_language
 from app.core.logging import get_logger
+from app.core.models_location import ModelsLocation
 from app.core.paths import get_app_data_dir
 from app.core.validation import ContractValidationError
 from app.inference.artifacts import ArtifactError, IntegrityReport, IntegrityStatus
@@ -50,11 +51,13 @@ from app.models.contracts import ModelSource, ModelSpec
 from app.models.download_queue import DownloadEvent, DownloadQueue
 from app.models.local_store import LocalImportError, LocalStoragePolicy, find_sibling_config
 from app.models.manager import ModelManager, ModelMetadata
+from app.models.store_migration import MigrationReport, migrate_weights
 from app.storage.settings import MIRROR_SETTING_CHOICES, PRECISION_CHOICES, SettingsManager
 from app.ui_core.bench import BenchController
 from app.ui_core.errors import ControllerError, Emit
 from app.ui_core.lab import LabController
 from app.ui_core.mixer import MixerController
+from app.ui_core.models_storage import permission_error, storage_state, validated_models_dir
 from app.ui_core.params import compact_overrides, extra_param_keys, format_value, resolve_export_selection
 
 logger = get_logger(__name__)
@@ -136,17 +139,23 @@ class AppController:
         queue_manager: QueueManager | None = None,
         player_client: AudioPlayerClient | None = None,
         emit: Emit | None = None,
+        models_location: ModelsLocation | None = None,
+        legacy_store_dir: Path | None = None,
     ) -> None:
+        """legacy_store_dir: per-user artifact_store to migrate into the active store at boot (None = skip)."""
         self._lock: threading.RLock = threading.RLock()
         self._emit_fn: Emit | None = emit
         self.settings_manager: SettingsManager = settings_manager or SettingsManager()
         self.settings = self.settings_manager.settings
         set_current_language(self.settings.language)
         self.model_manager: ModelManager = model_manager or ModelManager()
-        self.hardware: HardwareDetector = hardware or HardwareDetector()
-        self.benchmark_store: BenchmarkStore = BenchmarkStore(
-            self.model_manager.get_managed_cache_dir().parent / "benchmarks.json"
+        self.models_location: ModelsLocation = models_location or ModelsLocation(
+            self.model_manager.get_managed_cache_dir().parent, "user"
         )
+        self._legacy_store_dir: Path | None = legacy_store_dir
+        self._startup_models_dir: str = self.settings.models_dir
+        self.hardware: HardwareDetector = hardware or HardwareDetector()
+        self.benchmark_store: BenchmarkStore = BenchmarkStore(self.model_manager.get_user_data_dir() / "benchmarks.json")
         self.model_manager.set_measured_vram_provider(self._measured_vram_for)
         self.queue_manager: QueueManager = queue_manager or QueueManager(self.settings, self._on_job_updated)
         if queue_manager is not None:
@@ -211,6 +220,8 @@ class AppController:
     def boot(self) -> bool:
         """Blocking startup (call from a background thread): worker, hardware, registry, settings migration."""
         t = get_translations()
+        with contextlib.suppress(Exception):
+            _ = self.migrate_models_store()
         self._boot_step(t.loading.starting_worker)
         ok = self.queue_manager.start()
         if ok and self.queue_manager.client.ready_payload is not None:
@@ -228,6 +239,28 @@ class AppController:
         self._emit("boot_done", {"ok": ok})
         self._emit("state", self.get_state())
         return ok
+
+    def migrate_models_store(self) -> MigrationReport | None:
+        """Moves models downloaded into the old per-user store into the active (shared) store."""
+        src = self._legacy_store_dir
+        dst = self.model_manager.get_managed_cache_dir()
+        if src is None or not src.is_dir() or src.resolve() == dst.resolve():
+            return None
+        if not any(src.glob("*/*/*/.ready.json")):
+            return None
+        self._boot_step(get_translations().models_storage.migrating)
+        report = migrate_weights(src, dst)
+        if report.changed:
+            self.model_manager.refresh_installed_status(verify_sha256=False)
+        return report
+
+    def set_models_dir(self, raw: object) -> dict[str, Any]:
+        """Saves a validated models folder ('' = automatic); it takes effect after a restart."""
+        value = validated_models_dir(raw)
+        with self._lock:
+            self.settings.models_dir = value
+            self.settings_manager.save()
+            return self.get_state()
 
     def _migrate_settings(self) -> None:
         mm = self.model_manager
@@ -356,6 +389,7 @@ class AppController:
                 "mixer": self.mixer.state(),
                 "lab": self.lab.state(),
                 "bench": self.bench.state(),
+                "storage": storage_state(self.models_location, s.models_dir, self._startup_models_dir),
             }
 
     def queue_snapshot(self) -> dict[str, Any]:
@@ -775,6 +809,8 @@ class AppController:
             _ = self.downloads.enqueue([info.spec.id])
         except ArtifactError as exc:
             raise ControllerError(exc.code, exc.message) from exc
+        except PermissionError as exc:
+            raise permission_error(self.models_location) from exc
         self._emit("state", self.get_state())
         return {"model_id": info.spec.id, "catalog": self.list_models()}
 
@@ -800,7 +836,12 @@ class AppController:
             raise ControllerError("BUSY", f"Model {info.metadata.name} is currently downloading or queued")
         if info.spec.source == ModelSource.LOCAL or info.managed_bytes <= 0:
             raise ControllerError("INVALID_TARGET", "No managed cache to delete for this model")
-        freed = self.model_manager.delete_model_cache(info.spec.id)
+        try:
+            freed = self.model_manager.delete_model_cache(info.spec.id)
+        except ArtifactError as exc:
+            raise ControllerError(exc.code, exc.message) from exc
+        except PermissionError as exc:
+            raise permission_error(self.models_location) from exc
         self._emit("state", self.get_state())
         return {
             "model_id": info.spec.id,

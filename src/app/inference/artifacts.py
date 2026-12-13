@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Literal, cast, final
 
 from app.core.logging import get_logger
-from app.core.paths import get_models_dir, run_external_python
+from app.core.paths import get_legacy_user_models_dir, get_shared_models_dir, get_user_data_dir, run_external_python
 from app.inference.adapters.base import ProgressCallback, ResolvedArtifacts
 from app.inference.file_lock import ExclusiveFileLock, nonblocking_lock
 from app.models.contracts import (
@@ -391,18 +391,35 @@ class ArtifactStore:
         self,
         managed_root: Path | None = None,
         *,
+        user_root: Path | None = None,
         legacy_cache_dirs: Sequence[Path] | None = None,
         downloader: DownloaderFn | None = None,
     ) -> None:
-        self.managed_root: Path = (managed_root if managed_root is not None else get_models_dir() / "artifact_store").resolve()
+        """managed_root holds verified weights (shared by all users of the PC by default).
+
+        user_root holds per-user data: custom_models/ and local_verified_cache/. It defaults to the per-user
+        app data dir, or to managed_root's parent when managed_root is given explicitly.
+        """
+        default_root = managed_root is None
+        self.managed_root: Path = (
+            managed_root if managed_root is not None else get_shared_models_dir() / "artifact_store"
+        ).resolve()
         self.managed_root.mkdir(parents=True, exist_ok=True)
+        if user_root is None:
+            user_root = get_user_data_dir() if default_root else self.managed_root.parent
+        self.user_root: Path = user_root.resolve()
         self.legacy_cache_dirs: tuple[Path, ...] = (
             tuple(legacy_cache_dirs)
             if legacy_cache_dirs is not None
-            else (
-                self.managed_root.parent,
-                Path.home() / ".cache" / "pymss" / "models",
-                Path.home() / ".cache" / "bs-roformer-infer",
+            else tuple(
+                dict.fromkeys(
+                    (
+                        self.managed_root.parent,
+                        get_legacy_user_models_dir(),
+                        Path.home() / ".cache" / "pymss" / "models",
+                        Path.home() / ".cache" / "bs-roformer-infer",
+                    )
+                )
             )
         )
         self._downloader: DownloaderFn = downloader if downloader is not None else _default_http_downloader
@@ -424,19 +441,25 @@ class ArtifactStore:
 
     def partial_download_bytes(self) -> int:
         """Bytes held by unfinished downloads (.partial dirs)."""
-        if not self.managed_root.is_dir():
-            return 0
-        return sum(self._dir_content_bytes(p) for p in self.managed_root.rglob(".partial") if p.is_dir())
+        return sum(self._dir_content_bytes(p) for p in self._partial_dirs())
+
+    @property
+    def local_cache_root(self) -> Path:
+        """Per-user cache of verified copies of referenced local models (never shared between users)."""
+        return self.user_root / "local_verified_cache"
+
+    def _partial_dirs(self) -> list[Path]:
+        found: list[Path] = []
+        for root in (self.managed_root, self.local_cache_root):
+            if root.is_dir():
+                found.extend(p for p in root.rglob(".partial") if p.is_dir())
+        return found
 
     def cleanup_orphan_partials(self, *, min_age_sec: float = 0.0) -> int:
         """Removes .partial directories not locked by a live process and untouched for at least min_age_sec."""
-        if not self.managed_root.is_dir():
-            return 0
         cleaned = 0
         now = time.time()
-        for partial_dir in list(self.managed_root.rglob(".partial")):
-            if not partial_dir.is_dir():
-                continue
+        for partial_dir in self._partial_dirs():
             if min_age_sec > 0.0 and now - self._newest_mtime(partial_dir) < min_age_sec:
                 continue
             lock_path = partial_dir.parent / ".partial.lock"
@@ -465,7 +488,7 @@ class ArtifactStore:
     def _safe_artifact_path(self, base_dir: Path, filename: str) -> Path:
         _ = validate_safe_path_token(filename, "artifact.filename")
         target = (base_dir / filename).resolve()
-        if not target.is_relative_to(self.managed_root):
+        if not any(target.is_relative_to(root) for root in (self.managed_root, self.local_cache_root)):
             raise ArtifactError("UNSAFE_PATH_TOKEN", f"Artifact path escapes managed_root: {target}", recoverable=False)
         return target
 
@@ -667,11 +690,14 @@ class ArtifactStore:
             size = self._dir_content_bytes(path)
             orphans.append(OrphanCacheEntry(path=path, size_bytes=size, label=label))
 
+        if self.local_cache_root.is_dir():
+            for cache_dir in sorted(p for p in self.local_cache_root.iterdir() if p.is_dir()):
+                if cache_dir.name not in known_local_keys:
+                    _add(cache_dir, f"local_verified_cache/{cache_dir.name}")
         for backend_dir in sorted(p for p in self.managed_root.iterdir() if p.is_dir()):
             if backend_dir.name == "local_verified_cache":
-                for cache_dir in sorted(p for p in backend_dir.iterdir() if p.is_dir()):
-                    if cache_dir.name not in known_local_keys:
-                        _add(cache_dir, f"local_verified_cache/{cache_dir.name}")
+                # Pre-shared-store location: superseded by the per-user cache, so it is all orphaned.
+                _add(backend_dir, "artifact_store/local_verified_cache")
                 continue
             for model_dir in sorted(p for p in backend_dir.iterdir() if p.is_dir()):
                 if (backend_dir.name, model_dir.name) not in known_models:
@@ -683,18 +709,22 @@ class ArtifactStore:
         return orphans
 
     def delete_orphan_caches(self, entries: Iterable[OrphanCacheEntry]) -> int:
-        """Deletes the given orphan dirs (must stay inside managed_root); returns freed bytes."""
+        """Deletes the given orphan dirs (must stay inside managed_root or the local cache); returns freed bytes."""
         freed = 0
         for entry in entries:
             target = entry.path.resolve()
-            if target == self.managed_root or not target.is_relative_to(self.managed_root) or not target.is_dir():
+            root = next(
+                (r for r in (self.managed_root, self.local_cache_root) if target != r and target.is_relative_to(r)),
+                None,
+            )
+            if root is None or not target.is_dir():
                 continue
             size = self._dir_content_bytes(target)
             shutil.rmtree(target, ignore_errors=True)
             if not target.exists():
                 freed += size
                 parent = target.parent
-                while parent != self.managed_root and parent.is_relative_to(self.managed_root):
+                while parent != root and parent.is_relative_to(root):
                     try:
                         parent.rmdir()
                     except OSError:
@@ -926,7 +956,7 @@ class ArtifactStore:
             candidate = _resolve_local_source_path(url)
             if candidate.is_file():
                 return candidate
-        custom_path = self.managed_root.parent / "custom_models" / spec.id / spec.revision / art.filename
+        custom_path = self.user_root / "custom_models" / spec.id / spec.revision / art.filename
         if custom_path.is_file():
             return custom_path
         return None
@@ -943,8 +973,8 @@ class ArtifactStore:
         _ = validate_safe_path_token(spec.revision, "revision")
         _ = validate_model_id(spec.id)
         cache_key = f"{spec.id}__{spec.spec_digest()[:16]}"
-        verified_dir = (self.managed_root / "local_verified_cache" / cache_key).resolve()
-        if not verified_dir.is_relative_to(self.managed_root):
+        verified_dir = (self.local_cache_root / cache_key).resolve()
+        if not verified_dir.is_relative_to(self.local_cache_root):
             raise ArtifactError("UNSAFE_PATH_TOKEN", f"Verified cache escapes managed_root: {verified_dir}", recoverable=False)
 
         resolved_paths: dict[str, Path] = {}
