@@ -57,6 +57,9 @@ def read_signature(path: Path) -> SignatureInfo | None:
     if sys.platform != "win32":
         return None
     env = dict(os.environ)
+    # Started from a PowerShell 7 session, PSModulePath points at PS7 modules, which Windows
+    # PowerShell 5.1 cannot load (its cmdlets then "are not recognized"). Without it, 5.1 uses its own.
+    _ = env.pop("PSModulePath", None)
     env["BSR_SIGNATURE_PATH"] = str(path)
     try:
         res = subprocess.run(
