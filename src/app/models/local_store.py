@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import Literal, cast, final
 
 from app.core.logging import get_logger
-from app.core.paths import get_models_dir, get_python_exe, get_src_dir
+from app.core.paths import get_python_exe, get_src_dir, get_user_data_dir
 from app.core.validation import ContractValidationError
 from app.inference.artifacts import ArtifactError, compute_file_digest
 from app.models.catalog.pymss_catalog import parameter_schema_for_arch
@@ -158,7 +158,7 @@ class LocalModelStore:
     """Manages local user models safely with strict weights_only=True verification and SHA-256 integrity."""
 
     def __init__(self, models_root: Path | None = None, *, python_exe: Path | None = None) -> None:
-        self.models_root: Path = (models_root if models_root is not None else get_models_dir()).resolve()
+        self.models_root: Path = (models_root if models_root is not None else get_user_data_dir()).resolve()
         self.custom_dir: Path = self.models_root / "custom_models"
         self.registry_path: Path = self.custom_dir / "registry.json"
         self._python_exe: Path = python_exe if python_exe is not None else self._resolve_default_python()

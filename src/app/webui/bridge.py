@@ -615,6 +615,16 @@ class WebApi:
 
         return _call(_run)
 
+    def pick_models_folder(self) -> dict[str, Any]:
+        def _run() -> object:
+            folders = self._dialog("folder")
+            return self._controller.set_models_dir(folders[0]) if folders else None
+
+        return _call(_run)
+
+    def reset_models_folder(self) -> dict[str, Any]:
+        return _call(lambda: self._controller.set_models_dir(""))
+
     def pick_output_folder(self) -> dict[str, Any]:
         def _run() -> object:
             folders = self._dialog("folder")

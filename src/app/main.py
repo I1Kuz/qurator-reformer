@@ -8,7 +8,9 @@ current_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(current_dir))
 
 from app.core.logging import setup_logging
-from app.core.paths import ensure_directories, get_models_dir
+from app.core.models_location import activate_models_location
+from app.core.paths import ensure_directories, get_legacy_user_models_dir, get_user_data_dir
+from app.models.store_migration import migrate_user_metadata
 
 
 def _enable_dpi_awareness() -> None:
@@ -43,10 +45,14 @@ def _show_fatal_error(title: str, message: str) -> None:
 def main() -> None:
     _enable_dpi_awareness()
     ensure_directories()
-    # Force the library to use our appdata models directory
-    os.environ["BS_ROFORMER_MODELS_PATH"] = str(get_models_dir())
-
     logger = setup_logging()
+    # Weights folder shared by all users of this PC when possible; exported to the worker via env.
+    models_location = activate_models_location()
+    logger.info("Models folder: %s (%s)", models_location.path, models_location.kind)
+    # After logging is set up, so failed moves are logged.
+    _ = migrate_user_metadata(get_legacy_user_models_dir(), get_user_data_dir())
+    # Force the library to use our models directory
+    os.environ["BS_ROFORMER_MODELS_PATH"] = str(models_location.path)
 
     from app.webui.app import run_web_ui, webview_available
 

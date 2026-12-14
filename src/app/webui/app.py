@@ -9,7 +9,8 @@ from typing import Any, cast
 
 from app.core.i18n import get_translations
 from app.core.logging import get_logger
-from app.core.paths import get_resources_dir
+from app.core.models_location import current_models_location
+from app.core.paths import get_legacy_user_models_dir, get_resources_dir
 from app.ui_core.controller import AppController
 from app.webui.bridge import EventPump, WebApi, bind_window
 
@@ -65,7 +66,11 @@ def run_web_ui(*, debug: bool = False) -> None:
         if pump is not None:
             pump.emit(kind, payload)
 
-    controller = AppController(emit=_emit)
+    controller = AppController(
+        emit=_emit,
+        models_location=current_models_location(),
+        legacy_store_dir=get_legacy_user_models_dir() / "artifact_store",
+    )
     pump = EventPump(controller)
     pump_holder["pump"] = pump
     api = WebApi(controller)

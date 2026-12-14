@@ -600,6 +600,31 @@ class WebTranslations:
 
 @final
 @dataclass(frozen=True, slots=True)
+class ModelsStorageTranslations:
+    section: str
+    active_folder: str
+    kind_shared: str
+    kind_user: str
+    kind_custom: str
+    btn_change: str
+    btn_reset: str
+    restart_required: str
+    migrating: str
+    delete_shared_warning: str
+    err_permission: str
+    err_EMPTY: str
+    err_INVALID_PATH: str
+    err_NOT_ABSOLUTE: str
+    err_NOT_A_DIRECTORY: str
+    err_INSIDE_INSTALL_DIR: str
+    err_NOT_WRITABLE: str
+    configured_unavailable: str
+    migration_done: str
+    migration_failed: str
+
+
+@final
+@dataclass(frozen=True, slots=True)
 class AppTranslations:
     app_title: str
     loading: LoadingTranslations
@@ -614,6 +639,7 @@ class AppTranslations:
     preview: PreviewTranslations
     lab: LabTranslations
     web: WebTranslations
+    models_storage: ModelsStorageTranslations
 
 
 # ---------------------------------------------------------------------------
@@ -1272,6 +1298,28 @@ _EN_TRANSLATIONS = AppTranslations(
         reason_phase='Out-of-phase stereo: narrow',
         reason_mono_bass='Mono low end',
         reason_target='Hit the delivery loudness',
+    ),
+    models_storage=ModelsStorageTranslations(
+        section="Models folder",
+        active_folder="Active folder",
+        kind_shared="Shared by all users of this PC",
+        kind_user="Only for this Windows user",
+        kind_custom="Custom folder",
+        btn_change="Change",
+        btn_reset="Use default",
+        restart_required="Restart the app to use the new models folder.",
+        migrating="Moving downloaded models to the shared folder...",
+        delete_shared_warning="This model is in the shared folder: deleting it removes it for all users of this PC.",
+        err_permission="No permission to change {path}. Ask an administrator, or pick a models folder you own in Settings.",
+        err_EMPTY="Choose a folder.",
+        err_INVALID_PATH="This path is not valid.",
+        err_NOT_ABSOLUTE="Use a full path, for example D:\\Models.",
+        err_NOT_A_DIRECTORY="The folder does not exist.",
+        err_INSIDE_INSTALL_DIR="The folder cannot be inside the app installation folder.",
+        err_NOT_WRITABLE="The app cannot write to this folder.",
+        configured_unavailable="The models folder {path} is not available. Using {active} until it is back.",
+        migration_done="Downloaded models moved to the shared folder.",
+        migration_failed="Some models could not be moved to the shared folder. The app will retry at next start.",
     ),
 )
 
@@ -1932,6 +1980,28 @@ _UK_TRANSLATIONS = AppTranslations(
         reason_phase='Протифазне стерео: звузити',
         reason_mono_bass='Моно на низах',
         reason_target='Цільова гучність для платформи',
+    ),
+    models_storage=ModelsStorageTranslations(
+        section="Папка моделей",
+        active_folder="Активна папка",
+        kind_shared="Спільна для всіх користувачів цього ПК",
+        kind_user="Лише для цього користувача Windows",
+        kind_custom="Власна папка",
+        btn_change="Змінити",
+        btn_reset="За замовчуванням",
+        restart_required="Перезапустіть застосунок, щоб використати нову папку моделей.",
+        migrating="Перенесення завантажених моделей у спільну папку...",
+        delete_shared_warning="Модель у спільній папці: видалення прибере її для всіх користувачів цього ПК.",
+        err_permission="Немає дозволу змінювати {path}. Зверніться до адміністратора або виберіть власну папку моделей у Налаштуваннях.",
+        err_EMPTY="Виберіть папку.",
+        err_INVALID_PATH="Неприпустимий шлях.",
+        err_NOT_ABSOLUTE="Вкажіть повний шлях, наприклад D:\\Models.",
+        err_NOT_A_DIRECTORY="Папка не існує.",
+        err_INSIDE_INSTALL_DIR="Папка не може бути всередині папки встановлення застосунку.",
+        err_NOT_WRITABLE="Застосунок не може записувати в цю папку.",
+        configured_unavailable="Папка моделей {path} недоступна. Поки вона не з'явиться, використовується {active}.",
+        migration_done="Завантажені моделі перенесено у спільну папку.",
+        migration_failed="Деякі моделі не вдалося перенести у спільну папку. Застосунок спробує знову під час наступного запуску.",
     ),
 )
 
