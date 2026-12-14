@@ -1,6 +1,6 @@
 # M27 — Сервер: сессии и хранение
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D7 · **Метка приёмки:** `M27` · **Оценка:** 5–9 нед. · **После:** M26 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D7 · **Метка приёмки:** `M27` · **Оценка:** 5–9 нед. · **Зависит от:** [M03](M03-timeline-player.md), [M16](M16-plugin-scanner-safe-mode.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -16,6 +16,11 @@
 - Сессии без звука, upload, квоты, изоляция ([§12](../architecture/server-and-connect.md#s12)).
 - IPC host ↔ движок на Linux.
 
+## Не входит
+
+- Очередь заданий и серверный экспорт — [M28](M28-server-jobs-export.md).
+- Звук в браузере — [M29](M29-browser-player-preview.md)–[M31](M31-browser-freeze-report.md).
+
 ## Требования
 
 FR-71 (хранение, роли, изоляция), NFR-14 (удалённо: OIDC, роли, tenant) — [требования](../requirements.md#r3).
@@ -24,13 +29,17 @@ FR-71 (хранение, роли, изоляция), NFR-14 (удалённо: 
 
 [§12](../architecture/server-and-connect.md#s12), [§6.6](../architecture/protocol.md#s6-6).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M27$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M27$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Две сессии с одинаковыми именами медиа не видят объекты друг друга по WS, HTTP, preview, скачиванию, дедупликации.
 - Простаивающая сессия выгружается и восстанавливается до той же `head_rev`; выгрузка во время `apply` не теряет правку.

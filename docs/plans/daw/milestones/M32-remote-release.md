@@ -1,6 +1,6 @@
 # M32 — Remote-выпуск
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D7 + DW · **Релиз:** Remote · **Метка приёмки:** `M32` · **Оценка:** 4–8 нед. · **После:** M31 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D7 + DW · **Релиз:** Remote · **Метка приёмки:** `M32` · **Оценка:** 4–8 нед. · **Зависит от:** [M28](M28-server-jobs-export.md), [M31](M31-browser-freeze-report.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -15,6 +15,11 @@
 - Главная интеграционная фикстура ([§0](../stages.md#s0)).
 - Release gate remote.
 
+## Не входит
+
+- Connect — [M33](M33-connect-devices.md)–[M37](M37-connect-jobs.md).
+- Запись и живая игра на инструменте в браузере — не цель ([§1](../README.md#s1)).
+
 ## Требования
 
 FR-70, FR-71 — [требования](../requirements.md#r3).
@@ -23,13 +28,17 @@ FR-70, FR-71 — [требования](../requirements.md#r3).
 
 [§0](../stages.md#s0), [§12](../architecture/server-and-connect.md#s12), [§12a](../architecture/wasm-player.md#s12a).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M32$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M32$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Проект 96 кГц с многовыходным инструментом, sidechain и freeze проигрывается в браузере при 44,1 кГц и экспортируется на сервере без исходного плагина.
 - Вехи M27–M32 приняты на опубликованной сборке.

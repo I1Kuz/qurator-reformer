@@ -1,6 +1,6 @@
 # M30 — Граф и эффекты в браузере
 
-Веха [плана DAW](../README.md#milestones). **Этап:** DW · **Метка приёмки:** `M30` · **Оценка:** 5–9 нед. · **После:** M29 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** DW · **Метка приёмки:** `M30` · **Оценка:** 5–9 нед. · **Зависит от:** [M08](M08-builtin-fx-automation.md), [M29](M29-browser-player-preview.md) · **Детализация:** задачи расписаны
 
 ## Что умеет приложение
 
@@ -13,7 +13,11 @@
 
 ## Входит
 
-- Задачи [§15.2](../stages.md#s15-2) W11–W16 ([§12a.3](../architecture/wasm-player.md#s12a-3)).
+- Задачи W11–W16 ([§12a.3](../architecture/wasm-player.md#s12a-3)).
+
+## Не входит
+
+- Freeze в браузере и отчёт по браузерам — [M31](M31-browser-freeze-report.md).
 
 ## Требования
 
@@ -23,14 +27,29 @@ FR-70 (правка), NFR-10 — [требования](../requirements.md#r3).
 
 [§12a.3](../architecture/wasm-player.md#s12a-3), [§15.2](../stages.md#s15-2).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Задачи [§15.2](../stages.md#s15-2) W11–W16.
+Каждая задача 0,5–3 дня; повторяемые — отдельно на FX, браузер или профиль. Задача из другой вехи помечена в «После» своей вехой; D2 → M08, D6 → M25.
+
+| № | Дни | После | Артефакт | Приёмка |
+|---|---:|---|---|---|
+| W11 | 3 | W9 (M29), D2 (M08) | `graph_compiler` | группы, посылы, aux, sidechain, `missing_port`; циклическая транзакция отвергнута |
+| W12 | 2 | W11 | `automation_schedule` | ticks/frames, hold/linear, точка внутри блока и на соседних блоках совпадают с native |
+| W13 | 2 на семейство FX | S2 (spike DW), D2 (M08) | `dsp_parity` | EQ, dynamics, saturation, imaging, limiter на одной последовательности событий и разных `N` |
+| W14 | 3 | W11, W13 | `pdc_parity` | параллельные пути 0/17/128/511 frames, sidechain, dry/wet совпадают на импульсах |
+| W15 | 3 | W10–W14 (W10 — M29, W14 — M30) | `graph_swap` | 1000 последовательных правок применяются по rev, состояния незатронутых FX сохранены (B9) |
+| W16 | 2 | W15 | `player_sync` | digest mismatch, `invalidate`, reconnect во время snapshot, старый целый граф играет до перехода |
+
+Итого не меньше 15 рабочих дней задач (задачи «на профиль/семейство/браузер» повторяются).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M30$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M30$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - B9 пройден ([§0](../stages.md#s0)).
 - Native ↔ WASM до SRC на контролируемых фикстурах ≤ −120 dBFS.
-- Gain/fader на подготовленном PCM: `input event → изменённый PCM на выходе графа` ≤ 100 мс.
+- Gain/fader на подготовленном PCM: `input event → изменённый PCM на выходе графа` ≤ 100 мс; структурная правка и cache miss — отдельный статус.

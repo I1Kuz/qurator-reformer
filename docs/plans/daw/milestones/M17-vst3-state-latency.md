@@ -1,6 +1,6 @@
 # M17 — VST3: state, пресеты, задержка, свой GUI
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D4 · **Метка приёмки:** `M17` · **Оценка:** 4–8 нед. · **После:** M16 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D4 · **Метка приёмки:** `M17` · **Оценка:** 4–8 нед. · **Зависит от:** [M07](M07-buses-sends-pdc.md), [M16](M16-plugin-scanner-safe-mode.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -18,6 +18,11 @@
 - State, пресеты, версии ([§9a.9](../architecture/plugins.md#s9a-9)).
 - Dynamic latency и PDC.
 
+## Не входит
+
+- Инструменты, MIDI-FX, multi-out — [M18](M18-vst3-instruments.md).
+- Производственный CLAP — [M38](M38-clap.md).
+
 ## Требования
 
 FR-26 (GUI, state), NFR-16 — [требования](../requirements.md#r3).
@@ -26,13 +31,17 @@ FR-26 (GUI, state), NFR-16 — [требования](../requirements.md#r3).
 
 [§9a.2](../architecture/plugins.md#s9a-2), [§9a.9](../architecture/plugins.md#s9a-9), [§9.1](../architecture/realtime-and-render.md#s9-1).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M17$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M17$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Dynamic latency, resize, восстановление state, offset 37.
 - Тестовый DSP в оболочке VST3 против встроенного: residual ≤ −100 dBFS.

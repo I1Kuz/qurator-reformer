@@ -1,6 +1,6 @@
 # M05 — ИИ-разделение на таймлайне и экспорт
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D1 · **Метка приёмки:** `M05` · **Оценка:** 4–7 нед. · **После:** M04 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D1 · **Метка приёмки:** `M05` · **Оценка:** 4–7 нед. · **Зависит от:** [M03](M03-timeline-player.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -31,13 +31,17 @@ FR-07 (браузер и библиотека сэмплов), FR-50, FR-60 — 
 
 [§2](../architecture/licensing.md#s2), [§9.2](../architecture/realtime-and-render.md#s9-2), [§9b.6](../architecture/builtin-dsp.md#s9b-6), [§10.3](../architecture/frontend-input-ai.md#s10-3).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M05$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M05$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Пресет −14 LUFS: результат −14 ± 0,4 LU.
 - WAV и FLAC сверяются по декодированному PCM; MP3 — по длительности с учётом encoder delay и численному допуску.

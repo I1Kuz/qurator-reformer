@@ -1,6 +1,6 @@
 # M24 — MIDI-контроллеры
 
-Веха [плана DAW](../README.md#milestones). **Этап:** DC · **Релиз:** R4 · **Метка приёмки:** `M24` · **Оценка:** 4–7 нед. · **После:** M23 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** DC · **Релиз:** R4 · **Метка приёмки:** `M24` · **Оценка:** 4–7 нед. · **Зависит от:** [M11](M11-sampler-midi-learn.md), [M17](M17-vst3-state-latency.md), [M21](M21-df1-dynamics-distortion.md), [M22](M22-df1-modulation-rhythm.md), [M23](M23-modulation.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -16,6 +16,11 @@ Mackie Control, два профиля устройств, обратная св�
 - Mackie Control, профили по SysEx Identity, обратная связь ([§10.5](../architecture/frontend-input-ai.md#s10-5)).
 - Release gate R4.
 
+## Не входит
+
+- Freeze, сервер, браузер — после R4 ([M25](M25-freeze-bounce.md) и дальше).
+- Live-режим — [M44](M44-live-scenes.md).
+
 ## Требования
 
 FR-43 — [требования](../requirements.md#r3).
@@ -24,13 +29,17 @@ FR-43 — [требования](../requirements.md#r3).
 
 [§10.5](../architecture/frontend-input-ai.md#s10-5).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M24$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M24$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - MCU: 8 фейдеров, pan, mute/solo/arm, банки, транспорт, текст дисплея на стенде.
 - Движение фейдера — одна запись undo.

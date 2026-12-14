@@ -1,6 +1,6 @@
 # M34 — Connect: репликация журнала
 
-Веха [плана DAW](../README.md#milestones). **Этап:** DN · **Метка приёмки:** `M34` · **Оценка:** 5–8 нед. · **После:** M33 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** DN · **Метка приёмки:** `M34` · **Оценка:** 5–8 нед. · **Зависит от:** [M33](M33-connect-devices.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -13,6 +13,10 @@
 
 - Синхронизация проекта ([§12b.2](../architecture/server-and-connect.md#s12b-2)).
 
+## Не входит
+
+- Передача правки между устройствами — [M35](M35-connect-handover.md).
+
 ## Требования
 
 FR-73 (синхронизация) — [требования](../requirements.md#r3).
@@ -21,12 +25,16 @@ FR-73 (синхронизация) — [требования](../requirements.md
 
 [§12b.2](../architecture/server-and-connect.md#s12b-2), [§6.4.1](../architecture/protocol.md#s6-4-1).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M34$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M34$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - 1000 коммитов со случайными обрывами (фиксированный seed) → цепочка сервера = цепочка устройства.

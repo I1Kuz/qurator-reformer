@@ -1,6 +1,6 @@
 # M40 — Эффекты DF2, пачка 2
 
-Веха [плана DAW](../README.md#milestones). **Этап:** DF2 · **Метка приёмки:** `M40` · **Оценка:** 4–7 нед. · **После:** M39 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** DF2 · **Метка приёмки:** `M40` · **Оценка:** 4–7 нед. · **Зависит от:** [M22](M22-df1-modulation-rhythm.md), [M23](M23-modulation.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -14,6 +14,10 @@
 
 - Выравниватель громкости, сдвиг частоты, нелинейный фильтр, фазовая дисторсия, резонатор, плотный сатуратор ([§9b.2](../architecture/builtin-dsp.md#s9b-2)).
 
+## Не входит
+
+- Остальные эффекты волны 2 — [M41](M41-df2-eq-convolution.md)–[M43](M43-df2-containers-pitch-correction.md).
+
 ## Требования
 
 FR-23 — [требования](../requirements.md#r3).
@@ -22,13 +26,17 @@ FR-23 — [требования](../requirements.md#r3).
 
 [§9b.1](../architecture/builtin-dsp.md#s9b-1), [§9b.2](../architecture/builtin-dsp.md#s9b-2).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи; эффект — по навыку `dsp-effect`.
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`). Эффект — по навыку `dsp-effect`.
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M40$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M40$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Для каждого эффекта: golden-фикстуры; автоматизация каждого параметра на границе блока без щелчков (скачок ≤ −60 dBFS на синусе); `latency_frames` совпадает с измеренной по импульсу; tail объявлен и не обрезается при экспорте; NaN/Inf — провал ([§9b.1](../architecture/builtin-dsp.md#s9b-1)).
 - Native ↔ WASM ≤ −120 dBFS на контролируемых фикстурах; CPU на экземпляр опубликован.

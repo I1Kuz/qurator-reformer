@@ -1,6 +1,6 @@
 # M06 — Рабочее место: темы, доступность, шаблоны
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D1 · **Метка приёмки:** `M06` · **Оценка:** 4–7 нед. · **После:** M05 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D1 · **Метка приёмки:** `M06` · **Оценка:** 4–7 нед. · **Зависит от:** [M03](M03-timeline-player.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -31,13 +31,17 @@ FR-80, FR-81, NFR-15 — [требования](../requirements.md#r3).
 
 [§6.7](../architecture/protocol.md#s6-7), [§10.7](../architecture/frontend-input-ai.md#s10-7), [§10.8](../architecture/frontend-input-ai.md#s10-8).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M06$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M06$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Приёмка тем и масштаба по [§10.7](../architecture/frontend-input-ai.md#s10-7).
 - Все экраны DAW проходятся с клавиатуры без мыши; axe-core без ошибок уровня critical.

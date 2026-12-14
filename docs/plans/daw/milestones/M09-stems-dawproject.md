@@ -1,6 +1,6 @@
 # M09 — Стемы, DAWproject, шаблоны треков
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D2 · **Релиз:** R1 · **Метка приёмки:** `M09` · **Оценка:** 4–7 нед. · **После:** M08 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D2 · **Релиз:** R1 · **Метка приёмки:** `M09` · **Оценка:** 4–7 нед. · **Зависит от:** [M05](M05-ai-timeline-export.md), [M06](M06-workspace.md), [M08](M08-builtin-fx-automation.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -19,6 +19,11 @@
 - Шаблоны треков ([§10.8](../architecture/frontend-input-ai.md#s10-8)).
 - Release gate R1.
 
+## Не входит
+
+- MIDI-треки и piano roll — [M10](M10-midi-piano-roll.md).
+- Сторонние плагины — [M16](M16-plugin-scanner-safe-mode.md)–[M18](M18-vst3-instruments.md).
+
 ## Требования
 
 FR-61, FR-62 — [требования](../requirements.md#r3).
@@ -27,13 +32,17 @@ FR-61, FR-62 — [требования](../requirements.md#r3).
 
 [§9.2](../architecture/realtime-and-render.md#s9-2), [§10.8](../architecture/frontend-input-ai.md#s10-8).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M09$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M09$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
-- Обязательный профиль DAWproject (один темп, один размер, аудиоклипы, MIDI-ноты, громкость и pan треков): импорт и round-trip ±1 tick без предупреждений. Остальное — round-trip или точное предупреждение до импорта. Импортёр Tracktion игнорирует `isBeats` — см. [§15](../stages.md#s15).
+- Обязательный профиль DAWproject (один темп, один размер, аудиоклипы, MIDI-ноты, громкость и pan треков): импорт и round-trip ±1 tick без предупреждений. Остальное — round-trip или точное предупреждение до импорта. Текущий импортёр Tracktion игнорирует `isBeats` ([DAWprojectImport.cpp:984](../../../vendor/tracktion/repo/modules/tracktion_engine/project/dawproject/tracktion_DAWprojectImport.cpp)).
 - Вехи M00–M09 приняты на установленной сборке R1.

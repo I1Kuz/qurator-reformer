@@ -1,6 +1,6 @@
 # M02 — Всё приложение на React
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D0 · **Метка приёмки:** `M02` · **Оценка:** 5–9 нед. · **После:** M01 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D0 · **Метка приёмки:** `M02` · **Оценка:** 5–9 нед. · **Зависит от:** [M01](M01-edits-survive-crash.md), [spike B4](../spikes/b4-plugin-probes.md) · **Детализация:** задачи расписаны
 
 ## Что умеет приложение
 
@@ -35,16 +35,33 @@ FR-08, FR-51, NFR-14, NFR-18, NFR-20 — [требования](../requirements.
 
 [§0](../stages.md#s0), [§6.3.1](../architecture/protocol.md#s6-3-1), [§7.5](../architecture/project-model.md#s7-5), [§8](../architecture/build-and-checks.md#s8), [§10.1](../architecture/frontend-input-ai.md#s10-1), [§10.9](../architecture/frontend-input-ai.md#s10-9), [§11.1](../architecture/reuse-and-migration.md#s11-1).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Задачи [§15.1](../stages.md#s15-1) № 15, 16, 17, 26, 27, 23. Задача №23 ждёт и результатов [spike B4](../spikes/b4-plugin-probes.md).
+Имена файлов и тестов — предлагаемые. Номера сквозные по D0; задача из другой вехи помечена в «После» своей вехой. Тесты несут метку вехи, железные — ещё `hardware`.
+
+| № | Дни | После | Артефакт | Готово, когда |
+|---|---:|---|---|---|
+| 15 | 2 | 14 (M00) | адаптеры local dialog / upload | импорт каждым путём, отмена, неверный hash, reconnect посередине; путь хоста по сети не передаётся |
+| 16 | 2 | 14 (M00), 15 | перевод Model Hub и заданий | после reconnect через `host.sync` актуальные queue/download без Edit |
+| 17 | 2 | 14 (M00), 15 | перевод Lab, Bench, Addons | выбор источника, отмена, результат, отказ по роли, отсутствие движка — поэкранно |
+| 26 | 1 | 14 (M00) | доверенный reconnect | новый bootstrap выдаётся только native-вызовом приложения; loopback-страница его не получает |
+| 27 | 2 | 5 (M00) | черновики `FreezeManifestV1`, `PreviewManifestV1` (`status: draft`), фикстура `integration96` | черновые схемы и vectors опубликованы (заморозка — [§0](../stages.md#s0) «Порядок заморозки схем»); проект с tempo, sidechain и двумя output ports есть в фикстурах вместе с native-эталоном PCM |
+| 23 | 2 | 12 (M01), 16–22 (18, 22 — M00; 19–21 — spike B4), 24–27 (24, 25 — M01) | packaging/CI manifest, D0 release gate | установленная сборка проходит именованные тесты и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; опубликованы размер, времена восстановления и незакрытые capabilities |
+
+Итого 11 рабочих дней задач; остальное в оценке вехи — интеграция, проверки и исправления.
+
+Задача №23 ждёт и результатов [spike B4](../spikes/b4-plugin-probes.md).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M02$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M02$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - B3 пройден; вместе с B2 и B5 — новый backend по умолчанию ([§0](../stages.md#s0)).
 - B4 закрыт или явно оставлен открытым по итогам spike B4; при открытом B4 ABI событий не замораживается.
 - Схемы заморожены по [§0](../stages.md#s0) «Порядок заморозки схем».
 - `pnpm check:full` зелёный в CI; намеренные `any`, `.skip`, правка скриншота, новая зависимость — каждая блокируется ([§10.9](../architecture/frontend-input-ai.md#s10-9)).
-- Установленная сборка проходит именованные тесты и `pytest`; опубликованы размер установщика, времена восстановления и незакрытые capabilities.
+- Установленная сборка проходит именованные тесты и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; опубликованы размер установщика, времена восстановления и незакрытые capabilities.

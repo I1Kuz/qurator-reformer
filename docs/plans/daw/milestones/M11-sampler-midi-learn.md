@@ -1,6 +1,6 @@
 # M11 — Сэмплер, MIDI learn, SMF
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D3 · **Метка приёмки:** `M11` · **Оценка:** 4–7 нед. · **После:** M10 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D3 · **Метка приёмки:** `M11` · **Оценка:** 4–7 нед. · **Зависит от:** [M10](M10-midi-piano-roll.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -17,6 +17,11 @@
 - MIDI learn.
 - SMF import/export.
 
+## Не входит
+
+- Пошаговый секвенсор и паттерны — [M12](M12-patterns-step-sequencer.md).
+- Инструменты piano roll и арпеджиатор — [M13](M13-composition-tools.md).
+
 ## Требования
 
 FR-06 (нарезка в сэмплер), FR-13, FR-16, FR-42 — [требования](../requirements.md#r3).
@@ -25,13 +30,17 @@ FR-06 (нарезка в сэмплер), FR-13, FR-16, FR-42 — [требов�
 
 [§10.4](../architecture/frontend-input-ai.md#s10-4).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M11$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M11$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - SMF round-trip поддерживаемого подмножества ±1 tick, потери перечислены.
 - Назначения MIDI learn сохраняются в проекте и восстанавливаются после Open.

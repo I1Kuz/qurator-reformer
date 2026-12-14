@@ -1,6 +1,6 @@
 # M14 — Эффекты DF1, пачка 1: фильтры и пресеты
 
-Веха [плана DAW](../README.md#milestones). **Этап:** DF1 · **Метка приёмки:** `M14` · **Оценка:** 5–9 нед. · **После:** M13; S2 spike DW (lock emsdk) · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** DF1 · **Метка приёмки:** `M14` · **Оценка:** 5–9 нед. · **Зависит от:** [M08](M08-builtin-fx-automation.md), [S2 spike DW](../spikes/dw-spike.md) (lock emsdk) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -18,6 +18,12 @@
 - Автоматический редактор параметров, дисплей фильтра.
 - Пресеты встроенных устройств и браузер пресетов ([§10.8](../architecture/frontend-input-ai.md#s10-8), [§9a.9](../architecture/plugins.md#s9a-9)).
 
+## Не входит
+
+- Дилеи, хорус, ревербератор — [M15](M15-df1-delay-reverb.md).
+- Остальные эффекты волны 1 — [M21](M21-df1-dynamics-distortion.md), [M22](M22-df1-modulation-rhythm.md).
+- Модуляция параметров — [M23](M23-modulation.md).
+
 ## Требования
 
 FR-22 (волна 1, пачка 1), NFR-10 — [требования](../requirements.md#r3).
@@ -26,13 +32,17 @@ FR-22 (волна 1, пачка 1), NFR-10 — [требования](../require
 
 [§9a.6](../architecture/plugins.md#s9a-6), [§9a.9](../architecture/plugins.md#s9a-9), [§9b.1](../architecture/builtin-dsp.md#s9b-1), [§9b.2](../architecture/builtin-dsp.md#s9b-2), [§10.8](../architecture/frontend-input-ai.md#s10-8).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи; эффект — по навыку `dsp-effect`.
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`). Эффект — по навыку `dsp-effect`.
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M14$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M14$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Для каждого эффекта: golden-фикстуры; автоматизация каждого параметра на границе блока без щелчков (скачок ≤ −60 dBFS на синусе); `latency_frames` совпадает с измеренной по импульсу; tail объявлен и не обрезается при экспорте; NaN/Inf — провал ([§9b.1](../architecture/builtin-dsp.md#s9b-1)).
 - Native ↔ WASM ≤ −120 dBFS на контролируемых фикстурах; CPU на экземпляр опубликован.

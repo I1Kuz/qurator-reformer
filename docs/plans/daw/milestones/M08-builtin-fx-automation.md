@@ -1,6 +1,6 @@
 # M08 — Встроенные эффекты и автоматизация
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D2 · **Метка приёмки:** `M08` · **Оценка:** 5–9 нед. · **После:** M07 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D2 · **Метка приёмки:** `M08` · **Оценка:** 5–9 нед. · **Зависит от:** [M07](M07-buses-sends-pdc.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -30,13 +30,17 @@ FR-20 (sidechain), FR-21, FR-22 (волна 0), FR-25 (метры), NFR-24 — [
 
 [§9.1](../architecture/realtime-and-render.md#s9-1), [§9a.6](../architecture/plugins.md#s9a-6), [§9b.1](../architecture/builtin-dsp.md#s9b-1), [§9b.2](../architecture/builtin-dsp.md#s9b-2), [§9b.3](../architecture/builtin-dsp.md#s9b-3).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M08$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M08$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Линейный DSP: residual ≤ −90 dBFS; нелинейный — опубликованные допуски; loudness ≤ 0,4 LU; overshoot ≤ 0,1 dBTP.
 - PDC-фикстура с sidechain: ±1 frame.

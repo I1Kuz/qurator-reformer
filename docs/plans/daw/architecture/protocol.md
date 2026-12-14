@@ -111,7 +111,7 @@
 
 #### 6.4.1 Журнал, checkpoint, replay
 - Хранилище — `journal.sqlite3` на локальном поддерживаемом томе, один writer на проект, `journal_mode=WAL`, `synchronous=FULL` ([SQLite](https://sqlite.org/pragma.html#pragma_synchronous)). На старте фактические PRAGMA читаются и проверяются.
-- Один файл журнала — один проект, поэтому столбца `project` нет. Схема (DDL vectors — часть №10 [§15.1](../stages.md#s15-1)):
+- Один файл журнала — один проект, поэтому столбца `project` нет. Схема (DDL vectors — часть задачи №10 вехи [M01](../milestones/M01-edits-survive-crash.md#tasks)):
 
 ```sql
 PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;

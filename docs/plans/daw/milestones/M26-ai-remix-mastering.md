@@ -1,6 +1,6 @@
 # M26 — ИИ-ремикс и мастеринг по стемам
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D6 · **Метка приёмки:** `M26` · **Оценка:** 4–8 нед. · **После:** M25 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D6 · **Метка приёмки:** `M26` · **Оценка:** 4–8 нед. · **Зависит от:** [M05](M05-ai-timeline-export.md), [M08](M08-builtin-fx-automation.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -17,6 +17,11 @@
 - ИИ-задания в проекте ([§10.3](../architecture/frontend-input-ai.md#s10-3)).
 - Офлайн time-stretch ([§9b.5](../architecture/builtin-dsp.md#s9b-5)).
 
+## Не входит
+
+- Сервер — [M27](M27-server-sessions.md).
+- Браузерный плеер — [M29](M29-browser-player-preview.md).
+
 ## Требования
 
 FR-25 (мастеринг по стемам), FR-29, FR-52 — [требования](../requirements.md#r3).
@@ -25,13 +30,17 @@ FR-25 (мастеринг по стемам), FR-29, FR-52 — [требован
 
 [§9b.5](../architecture/builtin-dsp.md#s9b-5), [§10.3](../architecture/frontend-input-ai.md#s10-3).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M26$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M26$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Повторный ответ worker с тем же job ID → один комплект.
 - Отмена, перемещение источника, смена source range, нехватка места, перезапуск → ожидаемые статусы ([§10.3](../architecture/frontend-input-ai.md#s10-3)).

@@ -1,6 +1,6 @@
 # M28 — Сервер: очередь заданий и экспорт
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D7 · **Метка приёмки:** `M28` · **Оценка:** 5–9 нед. · **После:** M27 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D7 · **Метка приёмки:** `M28` · **Оценка:** 5–9 нед. · **Зависит от:** [M25](M25-freeze-bounce.md), [M27](M27-server-sessions.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -16,6 +16,11 @@
 - Офлайн-очередь, preview-задания, раздача исходников ([§12](../architecture/server-and-connect.md#s12)).
 - Серверный экспорт (B10).
 
+## Не входит
+
+- Звук в браузере — [M29](M29-browser-player-preview.md)–[M31](M31-browser-freeze-report.md).
+- Connect — [M33](M33-connect-devices.md)–[M37](M37-connect-jobs.md).
+
 ## Требования
 
 FR-71 (ИИ, экспорт, квоты) — [требования](../requirements.md#r3).
@@ -24,13 +29,17 @@ FR-71 (ИИ, экспорт, квоты) — [требования](../requireme
 
 [§12](../architecture/server-and-connect.md#s12), [§9.2](../architecture/realtime-and-render.md#s9-2).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M28$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M28$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Экспорт на сервере совпадает с локальным офлайн-рендером той же ревизии (residual ≤ −100 dBFS для встроенных FX).
 - B10: экспорт с desktop-only плагином из lossless freeze; устаревший ключ — явный отказ до старта ([§0](../stages.md#s0)).

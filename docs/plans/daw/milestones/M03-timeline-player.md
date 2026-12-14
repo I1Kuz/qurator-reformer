@@ -1,6 +1,6 @@
 # M03 — Плеер таймлайна
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D1 · **Метка приёмки:** `M03` · **Оценка:** 5–8 нед. · **После:** M02 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D1 · **Метка приёмки:** `M03` · **Оценка:** 5–8 нед. · **Зависит от:** [M02](M02-react-app.md) · **Детализация:** задачи расписаны
 
 ## Что умеет приложение
 
@@ -34,13 +34,35 @@ FR-01 (аудиотреки, master), FR-03, FR-05, FR-07 (импорт), NFR-03
 
 [§7.1](../architecture/project-model.md#s7-1), [§7.3](../architecture/project-model.md#s7-3), [§7.4](../architecture/project-model.md#s7-4), [§9](../architecture/realtime-and-render.md#s9), [§10.2](../architecture/frontend-input-ai.md#s10-2), [§10.8](../architecture/frontend-input-ai.md#s10-8).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+Задачи предлагаемые, составлены по контрактам вехи; уточняются в начале вехи. Одна задача — одна ветка `agent/*`. Тесты несут метку вехи.
+
+| № | Дни | После | Артефакт | Готово, когда |
+|---|---:|---|---|---|
+| M03-T01 | 2 | — | `model/v1`: Project, Track (audio, master), Asset, AudioClip в реестре и валидаторе | инварианты [§7.1](../architecture/project-model.md#s7-1): один master, `pan ∈ [-1,1]`, `rate` из списка, ссылки проверены до commit, неконечные числа → `E_SCHEMA`; vectors Python/JS/C++ совпадают |
+| M03-T02 | 2 | T01 | `engine/edit_adapter`: модель v1 ↔ Tracktion Edit | snapshot → Edit → snapshot без потерь; `EditItemID` не выходит за адаптер; pan equal-power, центр −3,0103 dB на импульсе |
+| M03-T03 | 2 | T01 | импорт аудио: SHA-256, копия в `audio/`, клип на новом треке | WAV/AIFF/FLAC 44,1–96 кГц; повторный импорт → тот же asset; битый файл → ошибка без частичного состояния |
+| M03-T04 | 2 | T03 | peak worker и кеш ([§10.2](../architecture/frontend-input-ai.md#s10-2)) | min/max окна 256 и уровни ×4; ключ `(asset_sha256, channels, algorithm_version)`; неполный кеш заменяется только после завершения |
+| M03-T05 | 3 | T02 | транспорт: play/stop, seek, loop, позиция из `telemetry` | граница loop точна до frame; позиция берётся заново после seek и смены `engine_epoch` |
+| M03-T06 | 3 | T01 | Canvas-отрисовщик таймлайна: треки, клипы, waveform, playhead | p95 кадра ≤ 16,7 мс при 32 треках и 60 с панорамирования `[ЗАМЕР D1]` |
+| M03-T07 | 2 | T04–T06 | экран «Аранжировка»: список треков, gain/pan/mute/solo, drag-and-drop файлов | drag рисует preview и отправляет одну правку при отпускании; путь хоста по сети не передаётся |
+| M03-T08 | 2 | T02 | undo/redo и лимиты ([§7.4](../architecture/project-model.md#s7-4)) | 50 undo/redo; новая правка после undo очищает redo; превышение → `E_LIMIT` с именем ограничения |
+| M03-T09 | 3 | T02 | Save/Open: поколения, pointer, резервная копия ([§7.3](../architecture/project-model.md#s7-3)) | 20 обрывов сохранения и `ENOSPC` → целое поколение; повреждённый pointer → резервный |
+| M03-T10 | 1,5 | T09 | миграции схемы и проект-фикстура v1 в CI | новая major → `E_SCHEMA_NEWER`; фикстура открывается с ожидаемыми UUID и размещением клипов |
+| M03-T11 | 1,5 | T09 | checkpoint каждые 30 с поверх журнала M01 | убийство движка восстанавливает таймлайн до `head_rev` |
+| M03-T12 | 2 | T07, T09 | `timeline_open_32x5`, `stress_32_tracks` на стенде | открытие ≤ 3 с до первого звука; 0 xrun при буфере 256, если драйвер даёт счётчик |
+| M03-T13 | 1 | T01–T12 | метка `M03` в CI manifest, проверка вехи на установленной сборке | приёмка вехи зелёная, сценарий демо пройден |
+
+Итого 27 рабочих дней задач; остальное в оценке вехи — интеграция, проверки и исправления.
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M03$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M03$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - 32 stereo × 5 мин, WAV 48 кГц/24 bit, буфер 256: 0 xrun на стенде (если драйвер даёт счётчик).
 - Открытие проекта 32 × 5 мин ≤ 3 с до первого звука `[ЗАМЕР D1]` ([§10.8](../architecture/frontend-input-ai.md#s10-8)).

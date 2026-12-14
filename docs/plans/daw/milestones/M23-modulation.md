@@ -1,6 +1,6 @@
 # M23 — Модуляция
 
-Веха [плана DAW](../README.md#milestones). **Этап:** DM · **Метка приёмки:** `M23` · **Оценка:** 6–10 нед. · **После:** M22 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** DM · **Метка приёмки:** `M23` · **Оценка:** 6–10 нед. · **Зависит от:** [M14](M14-df1-filters-presets.md), [M17](M17-vst3-state-latency.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -16,6 +16,11 @@ LFO, огибающая, random, sample & hold, audio follower, MIDI-источ�
 
 - Модуляторы, макросы, ModRoute ([§9b.7](../architecture/builtin-dsp.md#s9b-7)).
 
+## Не входит
+
+- CLAP `param_mod` — [M38](M38-clap.md).
+- MIDI-контроллеры и макросы на них — [M24](M24-controllers.md).
+
 ## Требования
 
 FR-24, NFR-25 — [требования](../requirements.md#r3).
@@ -24,13 +29,17 @@ FR-24, NFR-25 — [требования](../requirements.md#r3).
 
 [§9a.3](../architecture/plugins.md#s9a-3), [§9b.7](../architecture/builtin-dsp.md#s9b-7).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M23$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M23$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - LFO синхро с темпом на трёх сменах темпа совпадает с аналитической фазой ±1 frame.
 - Рендер дважды и freeze дают одинаковый PCM при одном seed.

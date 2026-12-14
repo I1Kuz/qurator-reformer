@@ -1,6 +1,6 @@
 # M22 — Эффекты DF1, пачка 4: модуляционные и ритмические
 
-Веха [плана DAW](../README.md#milestones). **Этап:** DF1 · **Метка приёмки:** `M22` · **Оценка:** 4–7 нед. · **После:** M21 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** DF1 · **Метка приёмки:** `M22` · **Оценка:** 4–7 нед. · **Зависит от:** [M14](M14-df1-filters-presets.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -15,6 +15,11 @@
 
 - Флэнжер, фейзер, микшер каналов, trance gate, tape stop, реверсер ([§9b.2](../architecture/builtin-dsp.md#s9b-2)).
 
+## Не входит
+
+- Модуляторы и макросы — [M23](M23-modulation.md).
+- Эффекты волны 2 — [M39](M39-df2-basic.md)–[M43](M43-df2-containers-pitch-correction.md).
+
 ## Требования
 
 FR-22 (волна 1, пачка 4) — [требования](../requirements.md#r3).
@@ -23,13 +28,17 @@ FR-22 (волна 1, пачка 4) — [требования](../requirements.md
 
 [§9b.1](../architecture/builtin-dsp.md#s9b-1), [§9b.2](../architecture/builtin-dsp.md#s9b-2).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи; эффект — по навыку `dsp-effect`.
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`). Эффект — по навыку `dsp-effect`.
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M22$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M22$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Для каждого эффекта: golden-фикстуры; автоматизация каждого параметра на границе блока без щелчков (скачок ≤ −60 dBFS на синусе); `latency_frames` совпадает с измеренной по импульсу; tail объявлен и не обрезается при экспорте; NaN/Inf — провал ([§9b.1](../architecture/builtin-dsp.md#s9b-1)).
 - Native ↔ WASM ≤ −120 dBFS на контролируемых фикстурах; CPU на экземпляр опубликован.

@@ -1,6 +1,6 @@
 # M18 — VST3-инструменты, MIDI-FX, multi-out, sidechain
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D4 · **Метка приёмки:** `M18` · **Оценка:** 5–9 нед. · **После:** M17 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D4 · **Метка приёмки:** `M18` · **Оценка:** 5–9 нед. · **Зависит от:** [M08](M08-builtin-fx-automation.md), [M10](M10-midi-piano-roll.md), [M17](M17-vst3-state-latency.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -17,6 +17,11 @@
 - Инструменты, MIDI-FX, multi-out, sidechain, смена шин ([§9a.3](../architecture/plugins.md#s9a-3), [§9a.9](../architecture/plugins.md#s9a-9)).
 - Interop smoke со сторонними плагинами.
 
+## Не входит
+
+- Запись — [M19](M19-recording.md).
+- Производственный CLAP — [M38](M38-clap.md).
+
 ## Требования
 
 FR-26 (инструменты, multi-out, sidechain) — [требования](../requirements.md#r3).
@@ -25,13 +30,17 @@ FR-26 (инструменты, multi-out, sidechain) — [требования](
 
 [§9a.3](../architecture/plugins.md#s9a-3), [§9a.9](../architecture/plugins.md#s9a-9).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M18$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M18$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Multi-out 440/880 Гц.
 - Sidechain и multi-out внешних VST3.

@@ -1,6 +1,6 @@
 # M33 — Connect: устройства и ретрансляция
 
-Веха [плана DAW](../README.md#milestones). **Этап:** DN · **Метка приёмки:** `M33` · **Оценка:** 4–7 нед. · **После:** M32 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** DN · **Метка приёмки:** `M33` · **Оценка:** 4–7 нед. · **Зависит от:** [M32](M32-remote-release.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -15,6 +15,10 @@
 
 - Роли устройств, связь, безопасность ([§12b.1](../architecture/server-and-connect.md#s12b-1), [§12b.4](../architecture/server-and-connect.md#s12b-4), [§12b.7](../architecture/server-and-connect.md#s12b-7)).
 
+## Не входит
+
+- Репликация журнала — [M34](M34-connect-replication.md).
+
 ## Требования
 
 FR-73 (устройства) — [требования](../requirements.md#r3).
@@ -23,13 +27,17 @@ FR-73 (устройства) — [требования](../requirements.md#r3).
 
 [§12b.1](../architecture/server-and-connect.md#s12b-1), [§12b.4](../architecture/server-and-connect.md#s12b-4), [§12b.7](../architecture/server-and-connect.md#s12b-7).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M33$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M33$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Отозванное устройство отключено ≤ 60 с; удалённая команда к ПК без разрешения → `E_FORBIDDEN`; путь вне проекта отвергнут.
 - RTT ≤ 150 мс — замер на стенде с эмуляцией сети.

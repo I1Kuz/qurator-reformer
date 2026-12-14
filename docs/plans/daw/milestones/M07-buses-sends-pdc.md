@@ -1,6 +1,6 @@
 # M07 — Шины, посылы и PDC
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D2 · **Метка приёмки:** `M07` · **Оценка:** 4–7 нед. · **После:** M06 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D2 · **Метка приёмки:** `M07` · **Оценка:** 4–7 нед. · **Зависит от:** [M03](M03-timeline-player.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -29,12 +29,16 @@ FR-01 (группы, return), FR-20 (шины, посылы, PDC), NFR-11 — [�
 
 [§7.1](../architecture/project-model.md#s7-1), [§9.1](../architecture/realtime-and-render.md#s9-1).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M07$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M07$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - PDC-фикстуры 0/17/128/511 frames и параллельный return: ±1 frame.

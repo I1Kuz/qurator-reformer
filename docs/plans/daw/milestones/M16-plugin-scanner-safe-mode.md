@@ -1,6 +1,6 @@
 # M16 — Сканер плагинов и безопасный режим
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D4 · **Метка приёмки:** `M16` · **Оценка:** 4–8 нед. · **После:** M15 · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D4 · **Метка приёмки:** `M16` · **Оценка:** 4–8 нед. · **Зависит от:** [M02](M02-react-app.md), [spike B4](../spikes/b4-plugin-probes.md) · **Детализация:** черновик
 
 ## Что умеет приложение
 
@@ -31,13 +31,17 @@ FR-26 (эффекты), FR-27 — [требования](../requirements.md#r3).
 
 [§9a.1](../architecture/plugins.md#s9a-1), [§9a.2](../architecture/plugins.md#s9a-2), [§9a.4](../architecture/plugins.md#s9a-4), [§9a.5](../architecture/plugins.md#s9a-5), [§9a.8](../architecture/plugins.md#s9a-8).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Пошаговый план с днями пишется в начале вехи по образцу [§15.1](../stages.md#s15-1).
+**Черновик.** Перед стартом вехи агент составляет таблицу задач по образцу [M03](M03-timeline-player.md#tasks) и выносит её отдельным docs-PR на одобрение владельца (навык `daw-task`).
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M16$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M16$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - Скан 32-bit, зависающего, многоклассового и исправного bundle проходит до конца.
 - VST3 lifecycle и stopped flush.

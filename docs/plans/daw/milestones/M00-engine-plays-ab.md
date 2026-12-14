@@ -1,6 +1,6 @@
 # M00 — Движок играет A/B через React-микшер
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D0 · **Метка приёмки:** `M00` · **Оценка:** 6–9 нед. · **После:** — · **Статус:** не начата
+Веха [плана DAW](../README.md#milestones). **Этап:** D0 · **Метка приёмки:** `M00` · **Оценка:** 6–9 нед. · **Зависит от:** — · **Детализация:** задачи расписаны
 
 ## Что умеет приложение
 
@@ -39,13 +39,35 @@ FR-08 (A/B на движке), NFR-05, NFR-09, NFR-14 (локально: loopbac
 
 [§0](../stages.md#s0), [§6.1](../architecture/protocol.md#s6-1), [§6.2](../architecture/protocol.md#s6-2), [§6.3.1](../architecture/protocol.md#s6-3-1), [§6.6](../architecture/protocol.md#s6-6), [§6.7](../architecture/protocol.md#s6-7), [§8](../architecture/build-and-checks.md#s8), [§8.1](../architecture/build-and-checks.md#s8-1), [§10.2](../architecture/frontend-input-ai.md#s10-2), [§10.9](../architecture/frontend-input-ai.md#s10-9), [§11.1](../architecture/reuse-and-migration.md#s11-1).
 
+<a id="tasks"></a>
+
 ## Задачи
 
-Задачи [§15.1](../stages.md#s15-1) № 1–9, 13, 14, 18, 22.
+Имена файлов и тестов — предлагаемые. Номера сквозные по D0; задача из другой вехи помечена в «После» своей вехой. Тесты несут метку вехи, железные — ещё `hardware`.
+
+| № | Дни | После | Артефакт | Готово, когда |
+|---|---:|---|---|---|
+| 1 | 1 | — | `native/DEPENDENCIES.md`, lock сабмодулей | SHA всего дерева совпадают с [§8](../architecture/build-and-checks.md#s8); один JUCE target |
+| 2 | 2 | 1 | `native/CMakeLists.txt`, пресеты Windows/Linux | чистые Release/Debug на Windows, Linux compile, отчёт реальных версий заголовков (B1) |
+| 3 | 2 | 2 | `engine_app`, `hello_edit` | Edit создан, импульс прошёл через hosted-драйвер без устройства, процесс штатно завершился; Linux run smoke |
+| 4 | 1,5 | — | `tests/fixtures/daw/legacy`, `test_ab_baseline` | эталон numpy-кода снят, включая экспорт при включённых original и level match ([§11.1](../architecture/reuse-and-migration.md#s11-1)) |
+| 5 | 2 | — | `protocol/v1/registry.json`, таблица legacy API | каждый публичный вызов UI описан: args/result, роль, область, local-only или заменяющая команда |
+| 6 | 2 | 5 | `protocol/v1/vectors`, тесты кодеков Python/JS/C++ | три реализации совпадают по digest, ошибкам, дубликатам ключей, граничным числам; оба обязательных vector [§6.3.1](../architecture/protocol.md#s6-3-1) и byte-фикстура snapshot [§6.2](../architecture/protocol.md#s6-2) воспроизводятся побайтно; int в поле `f64` принимается, float в `u53` → `E_SCHEMA` |
+| 7 | 2 | 2, 6 | `EngineClient`, `engine/ipc`, `ipc_framing` | частичные чтения, EOF, wrong version, stale epoch, задержанный ответ покрыты |
+| 8 | 2 | 3, 7 | `engine/ab_session`, `ab_mix_parity` | original/mix, solo/mute, master gain, attenuation совпадают с №4 |
+| 9 | 2 | 8 | `ab_transport_export` | seek, loop, естественный конец, WAV-экспорт из original preview, закрытие сессии совпадают с эталоном (B5) |
+| 13 | 1,5 | 7 | native telemetry reader, `spsc_wrap` | полное кольцо, wrap, медленный reader, другой epoch, неподдержанный ABI → ожидаемые статусы |
+| 14 | 2 | 5, 6 | local bootstrap + WS-клиент + mock | повторный ticket и устаревшая сессия отвергнуты; Model Hub открывается без движка |
+| 18 | 2 | 8, 9, 14 | перевод Mixer, интеграция shell | полный legacy-сценарий из UI, включая сохранение результата (B3) |
+| 22 | 2 | 8, 13, 18 | `hardware_ab_smoke`, отчёт таймингов | WASAPI shared, выбранные block/rate, отсутствие и снятие устройства, физический выход проверены на стенде |
+
+Итого 24 рабочих дней задач; остальное в оценке вехи — интеграция, проверки и исправления.
+
+<a id="acceptance"></a>
 
 ## Приёмка
 
-- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M00$' --no-tests=error --output-on-failure` и `pytest`; hardware-пропуск — «не проверено».
+- На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M00$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
 - B1 и B5 пройдены ([§0](../stages.md#s0)).
 - Новый Mixer проходит legacy-сценарий из UI, включая сохранение результата.
