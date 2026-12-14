@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -105,10 +106,8 @@ def test_cross_volume_copy_is_verified(tmp_path: Path, monkeypatch: pytest.Monke
 
 def test_cross_volume_copy_mismatch_keeps_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sm, "_try_rename", lambda _s, _d: False)
-    real_copy = sm._copy_file  # pyright: ignore[reportPrivateUsage]
-
     def _corrupting_copy(src: Path, dst: Path) -> None:
-        real_copy(src, dst)
+        _ = shutil.copyfile(src, dst)
         if src.name == "w.ckpt":
             with dst.open("r+b") as fh:
                 _ = fh.write(b"X")
@@ -127,20 +126,20 @@ def test_cross_volume_copy_mismatch_keeps_source(tmp_path: Path, monkeypatch: py
 def test_interrupted_migration_resumes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     src, dst = tmp_path / "u", tmp_path / "s"
     rev = _make_ready(src)
-    real_rename = sm._try_rename  # pyright: ignore[reportPrivateUsage]
     calls = {"n": 0}
 
     def _crash_after_first(s: Path, d: Path) -> bool:
         calls["n"] += 1
         if calls["n"] == 2:
             raise KeyboardInterrupt  # simulates the app being killed mid-way
-        return real_rename(s, d)
+        os.replace(s, d)
+        return True
 
     monkeypatch.setattr(sm, "_try_rename", _crash_after_first)
     with pytest.raises(KeyboardInterrupt):
         _ = migrate_weights(src, dst)
     assert (rev / ".ready.json").is_file()  # source still marked ready -> next start retries
-    monkeypatch.setattr(sm, "_try_rename", real_rename)
+    monkeypatch.undo()  # restore the real rename
     report = migrate_weights(src, dst)
     assert report.moved == ["pymss_engine/m.one/1.0.0"]
     out = dst / "pymss_engine" / "m.one" / "1.0.0"
@@ -203,15 +202,13 @@ def test_moved_files_inherit_shared_dir_acl(tmp_path: Path) -> None:
 def test_acl_reset_failure_falls_back_to_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     resets: list[Path] = []
     copied: list[str] = []
-    real_copy = sm._copy_file  # pyright: ignore[reportPrivateUsage]
-
     def _failing_reset(path: Path) -> bool:
         resets.append(path)
         return False
 
     def _spy_copy(s: Path, d: Path) -> None:
         copied.append(s.name)
-        real_copy(s, d)
+        _ = shutil.copyfile(s, d)
 
     monkeypatch.setattr(sm, "_reset_acl", _failing_reset)
     monkeypatch.setattr(sm, "_copy_file", _spy_copy)
