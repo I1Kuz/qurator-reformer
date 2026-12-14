@@ -89,6 +89,7 @@ jobs:
           $scriptsDir = Join-Path $appDir "scripts"
           New-Item -ItemType Directory -Force -Path $scriptsDir | Out-Null
           Copy-Item -LiteralPath "scripts\install_runtime.ps1" -Destination $scriptsDir -Force
+          Copy-Item -LiteralPath "scripts\runtime_stamp.ps1" -Destination $scriptsDir -Force
           Copy-Item -LiteralPath "scripts\setup_runtime.bat" -Destination $scriptsDir -Force
 
           New-Item -ItemType Directory -Force -Path "dist\release" | Out-Null
