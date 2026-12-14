@@ -3,6 +3,7 @@
 import { act } from "../actions.js";
 import { h, mount, panel, select, toggle } from "../dom.js";
 import { t } from "../store.js";
+import { checkForUpdatesNow } from "./update.js";
 
 const LABELS = {
   model_native: "Model native",
@@ -72,6 +73,10 @@ export function renderSettings(root, s) {
         localStorage.setItem("bsr.anim", v ? "on" : "off");
         document.body.classList.toggle("no-anim", !v);
       })),
+      setRow(t("updates.setting_check", "Check for updates at startup"), h("div", { class: "row" },
+        toggle(st.check_updates !== false, (v) => set({ check_updates: v })),
+        h("button", { type: "button", class: "ghost", onclick: () => void checkForUpdatesNow() }, t("updates.btn_check_now", "Check now")),
+      )),
     ),
     panel({ title: t("web.section_processing", "Processing") },
       setRow(t("settings.device", "Device"), select(st.device, s.choices.device.map(opt), (v) => set({ device: v }))),

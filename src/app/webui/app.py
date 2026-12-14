@@ -12,6 +12,7 @@ from app.core.logging import get_logger
 from app.core.models_location import current_models_location
 from app.core.paths import get_legacy_user_models_dir, get_resources_dir
 from app.ui_core.controller import AppController
+from app.updates.factory import create_update_service
 from app.webui.bridge import EventPump, WebApi, bind_window
 
 logger = get_logger(__name__)
@@ -73,7 +74,15 @@ def run_web_ui(*, debug: bool = False) -> None:
     )
     pump = EventPump(controller)
     pump_holder["pump"] = pump
-    api = WebApi(controller)
+    window_holder: dict[str, Any] = {}
+
+    def _quit_for_update() -> None:
+        win = window_holder.get("window")
+        if win is not None:
+            win.destroy()
+
+    updates = create_update_service(controller.settings_manager, _emit, _quit_for_update)
+    api = WebApi(controller, updates)
 
     window: Any = webview.create_window(
         get_translations().app_title,
@@ -88,6 +97,7 @@ def run_web_ui(*, debug: bool = False) -> None:
     if window is None:
         raise RuntimeError("pywebview could not create the main window")
     bind_window(api, window)
+    window_holder["window"] = window
     pump.attach(window)
 
     def _on_loaded() -> None:
@@ -105,7 +115,12 @@ def run_web_ui(*, debug: bool = False) -> None:
 
     def _background() -> None:
         pump.start()
-        threading.Thread(target=controller.boot, name="webui-boot", daemon=True).start()
+
+        def _boot_then_check_updates() -> None:
+            _ = controller.boot()
+            _ = updates.check_async()
+
+        threading.Thread(target=_boot_then_check_updates, name="webui-boot", daemon=True).start()
 
     icon = get_resources_dir() / "icons" / "app.ico"
     webview.start(
