@@ -5,7 +5,7 @@ description: Use when starting or finishing any implementation task for the DAW 
 
 # DAW task workflow
 
-1. **Find the task in the plan.** Open `docs/plans/DAW_ARCHITECTURE_PLAN.md`, §15 (stages) and §15.1 (D0 step list). Note the stage label (`D0`, `DF1`, …), the acceptance criteria and the sections the task refers to. Read those sections fully before writing code.
+1. **Find the task in the plan.** Open `docs/plans/daw/stages.md`, §15 (stages) and §15.1 (D0 step list). `docs/plans/daw/README.md` maps every section `§N` to its file. Note the stage label (`D0`, `DF1`, …), the acceptance criteria and the sections the task refers to. Read those sections fully before writing code.
 2. **Branch.** `git switch develop && git pull` then `git switch -c agent/<short-task-name>`. Never work on `main` or `develop`.
 3. **Write the test first.**
    - Name the test so it maps to the acceptance criterion it proves.
