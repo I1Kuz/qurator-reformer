@@ -19,8 +19,21 @@ def get_app_data_dir() -> Path:
     return Path.home() / ".bsroformer_studio"
 
 
-def get_models_dir() -> Path:
+def get_user_data_dir() -> Path:
+    """Per-user data root: model overlays, benchmarks, imported (custom) models, local verify cache."""
+    return get_app_data_dir()
+
+
+def get_legacy_user_models_dir() -> Path:
+    """Per-user models folder used before the shared store; also the fallback weights location."""
     return get_app_data_dir() / "models"
+
+
+def get_shared_models_dir() -> Path:
+    """Weights folder (artifact_store/, matched_configs/) shared by all Windows users when possible."""
+    from app.core.models_location import current_models_location
+
+    return current_models_location().path
 
 
 def get_settings_dir() -> Path:
@@ -35,7 +48,6 @@ def ensure_directories() -> None:
     """Creates all necessary writable directories."""
     dirs = [
         get_app_data_dir(),
-        get_models_dir(),
         get_settings_dir(),
         get_logs_dir(),
     ]
@@ -76,8 +88,9 @@ def get_src_dir() -> Path:
 def get_python_exe() -> Path:
     """Returns the Python executable to run the worker process.
 
-    1. In a bundled Windows distribution, prefers {app}/runtime/(Scripts/)python.exe.
-    2. In user AppData runtime (created by installer or setup_runtime.bat).
+    1. {app}/runtime/(Scripts/)python.exe: the all-users runtime of an admin install, shared by
+       every Windows user of the PC (or a runtime bundled with a portable build).
+    2. In user AppData runtime (per-user install or setup_runtime.bat).
     3. Otherwise (in development or virtualenv), uses the current sys.executable.
     """
     candidates = (
@@ -95,6 +108,22 @@ def get_python_exe() -> Path:
         return candidates[0]
 
     return Path(sys.executable)
+
+
+def _has_runtime(runtime_dir: Path) -> bool:
+    return (runtime_dir / "python.exe").is_file() or (runtime_dir / "Scripts" / "python.exe").is_file()
+
+
+def find_unused_user_runtime() -> Path | None:
+    """Per-user runtime left over from an older install while the shared {app}/runtime is used.
+
+    Admin installs of v1.0.0 put the runtime in the admin's %LOCALAPPDATA%; it is never deleted
+    automatically, only reported so the user can remove it.
+    """
+    user_runtime = get_app_data_dir() / "runtime"
+    if _has_runtime(get_application_dir() / "runtime") and _has_runtime(user_runtime):
+        return user_runtime
+    return None
 
 
 def is_usable_external_python(python_exe: Path) -> bool:

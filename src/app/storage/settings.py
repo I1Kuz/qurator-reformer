@@ -55,6 +55,8 @@ class AppSettings:
     lab_batch_by_stage: bool = True
     lab_keep_intermediate: bool = False
     user_chains: list[dict[str, object]] = field(default_factory=list)
+    # Weights folder chosen by the user ("" = automatic: shared %PROGRAMDATA% store or per-user fallback).
+    models_dir: str = ""
 
 
 def _sanitize_id_list(raw: object, limit: int) -> tuple[list[str], bool]:

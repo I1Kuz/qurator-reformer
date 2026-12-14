@@ -204,7 +204,7 @@ function modelMenuItems(m, current) {
       label: t("web.btn_delete_cache", "Delete cache"), danger: true,
       onClick: () => confirmActionModal(
         t("web.confirm_delete_title", "Confirm Deletion"),
-        t("model_dialog.confirm_delete_body", "Delete cached files for {name} ({size})?", { name: m.name, size: `${m.managed_mb} MB` }),
+        deleteCacheBody(m),
         t("web.btn_delete_cache", "Delete cache"),
         true,
         async () => {
@@ -237,6 +237,14 @@ function modelMenuItems(m, current) {
   }
   if (!items.length) items.push({ label: "—", disabled: true, onClick: () => {} });
   return items;
+}
+
+/** Deleting from the shared (per-PC) store affects every Windows user, so say so before confirming. */
+function deleteCacheBody(m) {
+  const body = t("model_dialog.confirm_delete_body", "Delete cached files for {name} ({size})?", { name: m.name, size: `${m.managed_mb} MB` });
+  if (!store.state?.storage?.shared) return body;
+  const warn = t("models_storage.delete_shared_warning", "This model is in the shared folder: deleting it removes it for all users of this PC.");
+  return `${body}\n\n${warn}`;
 }
 
 function confirmActionModal(title, bodyText, confirmLabel, danger, onConfirm) {
