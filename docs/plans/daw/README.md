@@ -1,6 +1,6 @@
 # DAW Architecture Plan — BS-RoFormer Studio → DAW (JUCE + Tracktion Engine)
 
-**Версия:** v4.4 (2026-12-11). v4.4 вносит [анализ требований](requirements.md): правило «наш код или Tracktion» ([§5](architecture/engine-and-layers.md#s5), [§9b.8](architecture/builtin-dsp.md#s9b-8)), правило адаптера ([§6.4](architecture/protocol.md#s6-4)), пробелы требований в D1 и DF1 ([§10.8](architecture/frontend-input-ai.md#s10-8)), новые вопросы владельцу ([§13](decisions.md#s13)). v4.3 добавляет режим **Connect** ([§12b](architecture/server-and-connect.md#s12b), этап DN): один проект на всех устройствах, передача правки между ними, звук и задания на выбранном устройстве; заменяет прежний «Hybrid». v4.2 добавляет функции для конкуренции с массовыми DAW: каталог встроенных эффектов, модуляцию, секвенсор и паттерны, контроллеры, live-режим, синтезатор ([§9b](architecture/builtin-dsp.md#s9b), [§10.4](architecture/frontend-input-ai.md#s10-4)–10.6, этапы DF1, DM, DC, DF2, DL, DS). Remote-режим: WASM-плеер в браузере ([§12a](architecture/wasm-player.md#s12a)), сервер без рендера в реальном времени. Учтены четыре строгих ревью: [ревью 1](../reviews/DAW_PLAN_REVIEW_2026-12-10.md), [ревью 2](../reviews/DAW_PLAN_REVIEW_2_2026-12-10.md), [ревью 3](../reviews/DAW_PLAN_REVIEW_3_2026-12-10.md), [ревью 4](../reviews/DAW_PLAN_REVIEW_4_2026-12-10.md). Ключевые факты всех ревью перепроверены по исходникам в `docs/vendor/` и в коде проекта. В v4.1 внесена группа «до кода D0» ревью 4 (§10 ревью); пункты групп «внутри этапа» и «после измерений» вносятся в своих этапах.
+**Версия:** v4.5 (2026-12-14): план разнесён по файлам, этапы разрезаны на вехи по 4–8 недель ([карта вех](#milestones)). v4.4 (2026-12-11) вносит [анализ требований](requirements.md): правило «наш код или Tracktion» ([§5](architecture/engine-and-layers.md#s5), [§9b.8](architecture/builtin-dsp.md#s9b-8)), правило адаптера ([§6.4](architecture/protocol.md#s6-4)), пробелы требований в D1 и DF1 ([§10.8](architecture/frontend-input-ai.md#s10-8)), новые вопросы владельцу ([§13](decisions.md#s13)). v4.3 добавляет режим **Connect** ([§12b](architecture/server-and-connect.md#s12b), этап DN): один проект на всех устройствах, передача правки между ними, звук и задания на выбранном устройстве; заменяет прежний «Hybrid». v4.2 добавляет функции для конкуренции с массовыми DAW: каталог встроенных эффектов, модуляцию, секвенсор и паттерны, контроллеры, live-режим, синтезатор ([§9b](architecture/builtin-dsp.md#s9b), [§10.4](architecture/frontend-input-ai.md#s10-4)–10.6, этапы DF1, DM, DC, DF2, DL, DS). Remote-режим: WASM-плеер в браузере ([§12a](architecture/wasm-player.md#s12a)), сервер без рендера в реальном времени. Учтены четыре строгих ревью: [ревью 1](../reviews/DAW_PLAN_REVIEW_2026-12-10.md), [ревью 2](../reviews/DAW_PLAN_REVIEW_2_2026-12-10.md), [ревью 3](../reviews/DAW_PLAN_REVIEW_3_2026-12-10.md), [ревью 4](../reviews/DAW_PLAN_REVIEW_4_2026-12-10.md). Ключевые факты всех ревью перепроверены по исходникам в `docs/vendor/` и в коде проекта. В v4.1 внесена группа «до кода D0» ревью 4 (§10 ревью); пункты групп «внутри этапа» и «после измерений» вносятся в своих этапах.
 
 **Статус:** можно начинать D0. Первыми идут задачи 1–6 из [§15.1](stages.md#s15-1), съёмка эталона A/B и spike DW ([§15.2](stages.md#s15-2), S1–S7). Блокеры B1–B5 — **контрольные точки внутри D0**, а не условие входа ([§0](stages.md#s0)).
 
@@ -14,11 +14,13 @@
 
 ## Как устроен план
 
-План разнесён по файлам (v4.5, 2026-12-14). Содержание v4.4 перенесено без изменений, номера разделов «§N» сохранены: ссылка «§6.4» ведёт в файл, где теперь лежит этот раздел.
+План разнесён по файлам (v4.5, 2026-12-14). Номера разделов «§N» сохранены: ссылка «§6.4» ведёт в файл, где теперь лежит этот раздел.
 
 | Файл | Разделы | Что внутри |
 |---|---|---|
 | [README.md](README.md) | шапка, §1 | решения владельца, как читать числа, цели и не-цели |
+| [milestones/](#milestones) | — | вехи: что умеет каждая сборка, задачи, приёмка |
+| [spikes/](#milestones) | — | исследования без новой сборки |
 | [stages.md](stages.md) | §0, §15 | вход в D0, контрольные точки, этапы, пошаговые планы D0 и DW |
 | [requirements.md](requirements.md) | анализ требований §2, §3, §6, §7 | сценарии, требования FR/NFR, пробелы, трассировка |
 | [decisions.md](decisions.md) | §13; анализ требований §4, §5 | продуктовые решения, выбор архитектуры (AD), конфликты требований |
@@ -38,6 +40,66 @@
 | [architecture/bench-and-ci.md](architecture/bench-and-ci.md) | §14 | стенд, наблюдаемость, фикстуры и CI |
 
 Разделы анализа требований помечены якорями `#rN`, разделы плана — `#sN`.
+
+<a id="milestones"></a>
+
+## Карта вех
+
+Этап из [§15](stages.md#s15) разрезан на **вехи по 4–8 недель**. Каждая веха заканчивается **устанавливаемой сборкой**, в которой работает всё, что сделано до неё; сценарий демо в файле вехи проходится вручную. Сборки R1–R4 — публичные релизы, остальные — для владельца и тестеров. Метка приёмки вехи в CI — её номер (`M00`, `M01`, …). Оценки вех — деление оценок этапов из [§15](stages.md#s15) (ревью 2, для D7 и DW — ревью 3), а не новый замер; DM (M23) оставлен одной вехой 6–10 недель.
+
+| Веха | Что умеет приложение | Этап | Оценка, нед. | Релиз |
+|---|---|---|---|---|
+| [M00](milestones/M00-engine-plays-ab.md) | Движок играет A/B через React-микшер | D0 | 6–9 |  |
+| [M01](milestones/M01-edits-survive-crash.md) | Правки переживают падение движка | D0 | 5–8 |  |
+| [M02](milestones/M02-react-app.md) | Всё приложение на React | D0 | 5–9 |  |
+| [M03](milestones/M03-timeline-player.md) | Плеер таймлайна | D1 | 5–8 |  |
+| [M04](milestones/M04-clip-editor.md) | Редактор клипов | D1 | 5–8 |  |
+| [M05](milestones/M05-ai-timeline-export.md) | ИИ-разделение на таймлайне и экспорт | D1 | 4–7 |  |
+| [M06](milestones/M06-workspace.md) | Рабочее место: темы, доступность, шаблоны | D1 | 4–7 |  |
+| [M07](milestones/M07-buses-sends-pdc.md) | Шины, посылы и PDC | D2 | 4–7 |  |
+| [M08](milestones/M08-builtin-fx-automation.md) | Встроенные эффекты и автоматизация | D2 | 5–9 |  |
+| [M09](milestones/M09-stems-dawproject.md) | Стемы, DAWproject, шаблоны треков | D2 | 4–7 | R1 |
+| [M10](milestones/M10-midi-piano-roll.md) | MIDI и piano roll | D3 | 5–8 |  |
+| [M11](milestones/M11-sampler-midi-learn.md) | Сэмплер, MIDI learn, SMF | D3 | 4–7 |  |
+| [M12](milestones/M12-patterns-step-sequencer.md) | Паттерны и пошаговый секвенсор | D3 | 4–7 |  |
+| [M13](milestones/M13-composition-tools.md) | Инструменты сочинения | D3 | 4–8 |  |
+| [M14](milestones/M14-df1-filters-presets.md) | Эффекты DF1, пачка 1: фильтры и пресеты | DF1 | 5–9 |  |
+| [M15](milestones/M15-df1-delay-reverb.md) | Эффекты DF1, пачка 2: дилеи и ревербератор | DF1 | 4–7 | R2 |
+| [M16](milestones/M16-plugin-scanner-safe-mode.md) | Сканер плагинов и безопасный режим | D4 | 4–8 |  |
+| [M17](milestones/M17-vst3-state-latency.md) | VST3: state, пресеты, задержка, свой GUI | D4 | 4–8 |  |
+| [M18](milestones/M18-vst3-instruments.md) | VST3-инструменты, MIDI-FX, multi-out, sidechain | D4 | 5–9 |  |
+| [M19](milestones/M19-recording.md) | Запись | D5 | 4–7 |  |
+| [M20](milestones/M20-takes-comping.md) | Дубли и comping | D5 | 4–7 | R3 |
+| [M21](milestones/M21-df1-dynamics-distortion.md) | Эффекты DF1, пачка 3: динамика и искажения | DF1 | 4–8 |  |
+| [M22](milestones/M22-df1-modulation-rhythm.md) | Эффекты DF1, пачка 4: модуляционные и ритмические | DF1 | 4–7 |  |
+| [M23](milestones/M23-modulation.md) | Модуляция | DM | 6–10 |  |
+| [M24](milestones/M24-controllers.md) | MIDI-контроллеры | DC | 4–7 | R4 |
+| | **После R4** — порядок предварительный, решение владельца | | | |
+| [M25](milestones/M25-freeze-bounce.md) | Freeze и bounce | D6 | 5–9 |  |
+| [M26](milestones/M26-ai-remix-mastering.md) | ИИ-ремикс и мастеринг по стемам | D6 | 4–8 |  |
+| [M27](milestones/M27-server-sessions.md) | Сервер: сессии и хранение | D7 | 5–9 |  |
+| [M28](milestones/M28-server-jobs-export.md) | Сервер: очередь заданий и экспорт | D7 | 5–9 |  |
+| [M29](milestones/M29-browser-player-preview.md) | Браузерный плеер: preview и транспорт | DW | 5–9 |  |
+| [M30](milestones/M30-browser-graph-fx.md) | Граф и эффекты в браузере | DW | 5–9 |  |
+| [M31](milestones/M31-browser-freeze-report.md) | Freeze в браузере и отчёт по браузерам | DW | 4–7 |  |
+| [M32](milestones/M32-remote-release.md) | Remote-выпуск | D7 + DW | 4–8 | Remote |
+| [M33](milestones/M33-connect-devices.md) | Connect: устройства и ретрансляция | DN | 4–7 |  |
+| [M34](milestones/M34-connect-replication.md) | Connect: репликация журнала | DN | 5–8 |  |
+| [M35](milestones/M35-connect-handover.md) | Connect: передача правки между устройствами | DN | 4–7 |  |
+| [M36](milestones/M36-connect-media-audio.md) | Connect: медиа и звук между устройствами | DN | 4–7 |  |
+| [M37](milestones/M37-connect-jobs.md) | Connect: задания на устройстве и помощь браузеру | DN | 4–7 | Connect |
+| [M38](milestones/M38-clap.md) | Производственный CLAP | DCL | 5–9 |  |
+| [M39](milestones/M39-df2-basic.md) | Эффекты DF2, пачка 1 | DF2 | 4–7 |  |
+| [M40](milestones/M40-df2-character.md) | Эффекты DF2, пачка 2 | DF2 | 4–7 |  |
+| [M41](milestones/M41-df2-eq-convolution.md) | Эффекты DF2, пачка 3 | DF2 | 4–7 |  |
+| [M42](milestones/M42-df2-tables-pitch.md) | Эффекты DF2, пачка 4 | DF2 | 4–7 |  |
+| [M43](milestones/M43-df2-containers-pitch-correction.md) | Эффекты DF2, пачка 5 | DF2 | 4–7 |  |
+| [M44](milestones/M44-live-scenes.md) | Live: сцены и слоты | DL | 3–5 |  |
+| [M45](milestones/M45-live-recording.md) | Live: запись в слот и в аранжировку | DL | 3–5 |  |
+
+Исследования без новой сборки: [Spike B4: пробы plugin ABI](spikes/b4-plugin-probes.md), [Spike DW: WASM-плеер](spikes/dw-spike.md), [Исследование D8: совместное редактирование](spikes/d8-collaboration.md), [Spike DS: синтезатор](spikes/ds-synth.md).
+
+Покрытие требований вехами — в [requirements.md](requirements.md#coverage).
 
 <a id="s1"></a>
 
