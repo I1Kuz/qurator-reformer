@@ -4,27 +4,31 @@ The installer is accepted only with a valid Windows signature whose signer certi
 pinned common name. Releases are signed through SignPath's free open-source program, whose
 certificates are issued to the SignPath Foundation. Uses Windows PowerShell's
 Get-AuthenticodeSignature (WinVerifyTrust); the file path is passed via an environment variable,
-never inside the command text.
+never inside the command text. The Security module is imported by its full path under $PSHOME and
+no other module cmdlets are used: when the app (or CI) runs from a PowerShell 7 session, PSModulePath
+points at PS7 modules that Windows PowerShell 5.1 cannot load.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
 
+from app.core.logging import get_logger
+
+logger = get_logger(__name__)
 TRUSTED_SIGNER_CN = "SignPath Foundation"
 
 _SCRIPT = (
     "$ErrorActionPreference = 'Stop'; "
+    "Import-Module ($PSHOME + '\\Modules\\Microsoft.PowerShell.Security\\Microsoft.PowerShell.Security.psd1'); "
     "$s = Get-AuthenticodeSignature -LiteralPath $env:BSR_SIGNATURE_PATH; "
     "$subject = if ($s.SignerCertificate) { $s.SignerCertificate.Subject } else { '' }; "
-    "[Console]::Out.Write((@{ status = [string]$s.Status; subject = [string]$subject } | ConvertTo-Json -Compress))"
+    "[Console]::Out.Write([string]$s.Status + [char]10 + [string]$subject)"
 )
 _CN_RE = re.compile(r'(?:^|,)\s*CN=(?:"((?:[^"]|"")*)"|([^,]*))')
 
@@ -73,16 +77,8 @@ def read_signature(path: Path) -> SignatureInfo | None:
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
-    if res.returncode != 0:
+    status, sep, subject = res.stdout.partition("\n")
+    if res.returncode != 0 or not sep or not status.strip():
+        logger.warning("Signature check failed (exit %d): %s", res.returncode, res.stderr.strip()[:2000])
         return None
-    try:
-        raw: object = json.loads(res.stdout)
-    except ValueError:
-        return None
-    if not isinstance(raw, dict):
-        return None
-    data = cast(dict[str, object], raw)
-    status, subject = data.get("status"), data.get("subject")
-    if not isinstance(status, str) or not isinstance(subject, str):
-        return None
-    return SignatureInfo(status=status, subject=subject)
+    return SignatureInfo(status=status.strip(), subject=subject.strip())
