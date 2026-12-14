@@ -261,7 +261,7 @@ NFR-05, NFR-18, NFR-19, NFR-22 проверяются в каждой вехе; 
 | FR-52 | [M27](milestones/M27-ai-remix-mastering.md) |
 | FR-60 | [M06](milestones/M06-ai-timeline-export.md) |
 | FR-61 | [M10](milestones/M10-stems-dawproject.md) |
-| FR-62 | [M10](milestones/M10-stems-dawproject.md) |
+| FR-62 | [M10](milestones/M10-stems-dawproject.md) (без MIDI); [M11](milestones/M11-midi-piano-roll.md) (MIDI-ноты) |
 | FR-70 | [M30](milestones/M30-browser-player-preview.md) (прослушивание); [M31](milestones/M31-browser-graph-fx.md) (правка); [M32](milestones/M32-browser-freeze-report.md); [M33](milestones/M33-remote-release.md) |
 | FR-71 | [M28](milestones/M28-server-sessions.md) (хранение, роли, изоляция); [M29](milestones/M29-server-jobs-export.md) (ИИ, экспорт, квоты); [M33](milestones/M33-remote-release.md) |
 | FR-73 | [M34](milestones/M34-connect-devices.md) (устройства); [M35](milestones/M35-connect-replication.md) (синхронизация); [M36](milestones/M36-connect-handover.md) (передача); [M37](milestones/M37-connect-media-audio.md) (медиа, звук); [M38](milestones/M38-connect-jobs.md) |

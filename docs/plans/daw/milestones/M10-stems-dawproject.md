@@ -8,19 +8,20 @@
 
 **Сценарий демо** на установленной сборке:
 1. Экспортировать стемы всех треков.
-2. Экспортировать проект в DAWproject и импортировать обратно: темп, клипы, ноты, громкость и pan совпадают.
+2. Экспортировать проект в DAWproject и импортировать обратно: темп, аудиоклипы, громкость и pan совпадают.
 3. Импортировать DAWproject с несколькими темпами: до импорта выдаётся точное предупреждение.
 4. Сохранить трек с цепочкой FX как шаблон и создать из него новый трек.
 
 ## Входит
 
 - Экспорт стемов ([§9.2](../architecture/realtime-and-render.md#s9-2)).
-- DAWproject: обязательный профиль.
+- DAWproject: обязательный профиль без MIDI.
 - Шаблоны треков ([§10.8](../architecture/frontend-input-ai.md#s10-8)).
 - Release gate R1.
 
 ## Не входит
 
+- MIDI-ноты в обязательном профиле DAWproject — [M11](M11-midi-piano-roll.md).
 - MIDI-треки и piano roll — [M11](M11-midi-piano-roll.md).
 - Сторонние плагины — [M17](M17-plugin-scanner-safe-mode.md)–[M19](M19-vst3-instruments.md).
 
@@ -44,5 +45,5 @@ FR-61, FR-62 — [требования](../requirements.md#r3).
 
 - На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M10$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
-- Обязательный профиль DAWproject (один темп, один размер, аудиоклипы, MIDI-ноты, громкость и pan треков): импорт и round-trip ±1 tick без предупреждений. Остальное — round-trip или точное предупреждение до импорта. Текущий импортёр Tracktion игнорирует `isBeats` ([DAWprojectImport.cpp:984](../../../vendor/tracktion/repo/modules/tracktion_engine/project/dawproject/tracktion_DAWprojectImport.cpp)).
+- Обязательный профиль DAWproject (один темп, один размер, аудиоклипы, громкость и pan треков): импорт и round-trip ±1 tick без предупреждений. Остальное — round-trip или точное предупреждение до импорта. Текущий импортёр Tracktion игнорирует `isBeats` ([DAWprojectImport.cpp:984](../../../vendor/tracktion/repo/modules/tracktion_engine/project/dawproject/tracktion_DAWprojectImport.cpp)).
 - Вехи M00–M10 приняты на установленной сборке R1.
