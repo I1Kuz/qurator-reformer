@@ -5,7 +5,7 @@ Instructions for AI coding agents working in this repository (Claude Code reads 
 ## Project
 BS-RoFormer Infer Studio: a Windows desktop app for AI stem separation (BS-RoFormer, Demucs, PyMSS), Model Hub, AI Audio Lab and mastering. Version 1.0.0 is released. The app is now becoming a DAW (JUCE + Tracktion Engine in a separate `bsr-engine` process, web frontend, one protocol for local and remote use).
 
-- DAW plan, the source of truth for all DAW work: [docs/plans/DAW_ARCHITECTURE_PLAN.md](docs/plans/DAW_ARCHITECTURE_PLAN.md) (Russian). Requirements and architecture decisions: [docs/plans/DAW_REQUIREMENTS_AND_ARCHITECTURE.md](docs/plans/DAW_REQUIREMENTS_AND_ARCHITECTURE.md).
+- DAW plan, the source of truth for all DAW work: [docs/plans/daw/](docs/plans/daw/README.md) (Russian). Start from `README.md`: it maps every plan section `§N` to its file. Stages are in `stages.md`, requirements in `requirements.md`, decisions in `decisions.md`, technical contracts in `architecture/`.
 - License: AGPL-3.0-or-later. Every third-party code, sample or asset must have a compatible license (plan §2). Never copy code from a source without checking its license first.
 - Third-party manuals and SDK sources live in `docs/vendor/` (gitignored, local only). Read them; never commit them.
 

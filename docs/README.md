@@ -4,7 +4,7 @@
 
 | Папка | Что там | В git |
 |---|---|---|
-| [plans/](plans/) | DAW: [DAW_ARCHITECTURE_PLAN.md](plans/DAW_ARCHITECTURE_PLAN.md), [DAW_REQUIREMENTS_AND_ARCHITECTURE.md](plans/DAW_REQUIREMENTS_AND_ARCHITECTURE.md); ревью планов и промпты к ним — [plans/reviews/](plans/reviews/) | да |
+| [plans/](plans/) | DAW: план по файлам в [plans/daw/](plans/daw/README.md) (индекс разделов — README.md); ревью планов и промпты к ним — [plans/reviews/](plans/reviews/) | да |
 | [archive/separator/](archive/separator/) | Завершённые планы сепаратора (до релиза 1.0.0): [PLAN.md](archive/separator/PLAN.md), [STEM_MODELS_PLAN.md](archive/separator/STEM_MODELS_PLAN.md), [PHASE0_FINDINGS.md](archive/separator/PHASE0_FINDINGS.md), [MODEL_HUB_AND_MODELS_PLAN.md](archive/separator/MODEL_HUB_AND_MODELS_PLAN.md), [AUDIO_PREVIEW_AND_LAB_PLAN.md](archive/separator/AUDIO_PREVIEW_AND_LAB_PLAN.md), [MASTERING_PLAN.md](archive/separator/MASTERING_PLAN.md), [UI_REDESIGN_PLAN.md](archive/separator/UI_REDESIGN_PLAN.md). Исторические документы: ссылки на удалённый Tk-интерфейс (`src/app/gui/`) и `requirements.txt` в них не обновляются | да |
 | [ui-concept/](ui-concept/) | Макеты интерфейса | да |
 | `vendor/` | Скачанные сторонние мануалы и документация API | **нет** (см. ниже) |
