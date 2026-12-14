@@ -216,12 +216,10 @@ class ModelManager:
         self.backend_states: dict[str, BackendState] = {}
         self.backend_details: dict[str, str | None] = {}
         self._recommended: dict[str, tuple[str, ...]] = load_recommended(recommended_path)
-        overlay_file = (
-            user_overlay_path
-            if user_overlay_path is not None
-            else self._artifact_store.managed_root.parent / "model_overlays.json"
+        self.user_overlay_path: Path = (
+            user_overlay_path if user_overlay_path is not None else self.get_user_data_dir() / "model_overlays.json"
         )
-        self._user_overlay_store: UserOverlayStore = UserOverlayStore(overlay_file)
+        self._user_overlay_store: UserOverlayStore = UserOverlayStore(self.user_overlay_path)
         self._user_overlays: dict[str, ModelOverlay] = self._user_overlay_store.load()
         self.overlays: dict[str, ModelOverlay] = {}
         self._measured_vram_provider: Callable[[str], float | None] | None = None
@@ -581,7 +579,7 @@ class ModelManager:
         weights_file = Path(weights_path).resolve()
         size = weights_file.stat().st_size
         candidates = self.config_match_candidates(architecture, size, limit=limit)
-        out_dir = self._artifact_store.managed_root.parent / "matched_configs"
+        out_dir = self.matched_configs_dir
         out_dir.mkdir(parents=True, exist_ok=True)
         for idx, cand in enumerate(candidates):
             if cancel_event is not None and cancel_event.is_set():
@@ -610,6 +608,15 @@ class ModelManager:
 
     def get_managed_cache_dir(self) -> Path:
         return self._artifact_store.managed_root
+
+    def get_user_data_dir(self) -> Path:
+        """Per-user data root (overlays, benchmarks, custom models); weights may be shared."""
+        return self._artifact_store.user_root
+
+    @property
+    def matched_configs_dir(self) -> Path:
+        """Downloaded catalog configs are not user-specific, so they live next to the shared weights."""
+        return self._artifact_store.managed_root.parent / "matched_configs"
 
     def get_model_hub_info(
         self,

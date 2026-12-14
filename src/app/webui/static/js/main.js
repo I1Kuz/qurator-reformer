@@ -146,6 +146,11 @@ window.__bsrEvents = (batch) => {
       onAddonEvent(payload);
     } else if (kind === "dropped") {
       onDropped(payload);
+    } else if (kind === "models_migration") {
+      if (store.state?.storage) store.state.storage.migrating = payload.phase === "started";
+      toast(payload.message, payload.phase === "failed" || payload.pending ? "error" : "info");
+      if (payload.phase !== "started") void loadModels().then(() => store.page === "models" && notify("all"));
+      stateChanged = true;
     } else if (kind === "error") {
       toast(payload.message, "error");
     }

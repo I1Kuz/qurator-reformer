@@ -19,8 +19,21 @@ def get_app_data_dir() -> Path:
     return Path.home() / ".bsroformer_studio"
 
 
-def get_models_dir() -> Path:
+def get_user_data_dir() -> Path:
+    """Per-user data root: model overlays, benchmarks, imported (custom) models, local verify cache."""
+    return get_app_data_dir()
+
+
+def get_legacy_user_models_dir() -> Path:
+    """Per-user models folder used before the shared store; also the fallback weights location."""
     return get_app_data_dir() / "models"
+
+
+def get_shared_models_dir() -> Path:
+    """Weights folder (artifact_store/, matched_configs/) shared by all Windows users when possible."""
+    from app.core.models_location import current_models_location
+
+    return current_models_location().path
 
 
 def get_settings_dir() -> Path:
@@ -35,7 +48,6 @@ def ensure_directories() -> None:
     """Creates all necessary writable directories."""
     dirs = [
         get_app_data_dir(),
-        get_models_dir(),
         get_settings_dir(),
         get_logs_dir(),
     ]
