@@ -22,6 +22,7 @@ from typing import Protocol, final
 
 from app.core.logging import get_logger
 from app.core.paths import run_external_python
+from app.core.version import APP_VERSION
 from app.inference.contracts import (
     ArtifactPolicy,
     ConflictPolicy,
@@ -36,8 +37,6 @@ from app.models.benchmarks import BenchmarkStore
 from app.models.contracts import BenchmarkRecord, ModelSpec
 
 logger = get_logger(__name__)
-
-APP_VERSION = "1.0.0"
 
 
 class BenchmarkQueue(Protocol):

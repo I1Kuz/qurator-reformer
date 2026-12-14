@@ -19,6 +19,8 @@ from typing import Any, Protocol, cast, final
 from app.audio.scanner import SUPPORTED_EXTENSIONS
 from app.core.logging import get_logger
 from app.ui_core.controller import AppController, ControllerError
+from app.updates.service import UpdateService
+from app.webui.bridge_updates import UpdatesApi
 
 logger = get_logger(__name__)
 
@@ -124,8 +126,9 @@ def bind_window(api: WebApi, window: Any) -> None:
 
 
 @final
-class WebApi:
-    def __init__(self, controller: AppController) -> None:
+class WebApi(UpdatesApi):
+    def __init__(self, controller: AppController, updates: UpdateService | None = None) -> None:
+        super().__init__(updates)
         self._controller: AppController = controller
         self._window: Any = None
 

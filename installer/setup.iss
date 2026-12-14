@@ -69,12 +69,20 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilen
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_runtime.ps1"" -Mode cuda -TargetDir ""{code:RuntimeDir}"" {code:RuntimeScopeArgs} -UvExe ""{app}\uv.exe"" -ProjectDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Installing Python 3.12 + PyTorch CUDA AI runtime (this may take several minutes)..."; Flags: runhidden waituntilterminated; Tasks: runtime_cuda; Check: NeedsRuntimeInstall
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_runtime.ps1"" -Mode cpu -TargetDir ""{code:RuntimeDir}"" {code:RuntimeScopeArgs} -UvExe ""{app}\uv.exe"" -ProjectDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Installing Python 3.12 + PyTorch CPU AI runtime (this may take a few minutes)..."; Flags: runhidden waituntilterminated; Tasks: runtime_cpu; Check: NeedsRuntimeInstall
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+; In-app update (silent, /relaunch=1): start the app again as the user once the update is done.
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait runasoriginaluser; Check: IsUpdateRelaunch
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\runtime"
 Type: filesandordirs; Name: "{app}\runtime-python"
 
 [Code]
+// Set by the in-app updater (src/app/updates/install.py) together with /SILENT.
+function IsUpdateRelaunch(): Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:relaunch|0}') = '1');
+end;
+
 // All-users (admin) install: one AI runtime per PC in the app's runtime folder, readable by every user.
 // Per-user install: the runtime stays in the installing user's %LOCALAPPDATA%.
 function RuntimeDir(Param: String): String;

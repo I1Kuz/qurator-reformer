@@ -4,6 +4,11 @@ import { MOCK_DSP_SCHEMA } from "./mock_dsp_schema.js";
 
 export function createMock(push) {
   let verifyCancel = false;
+  let updateState = {
+    phase: "idle", current: "1.0.0", version: "1.2.0", can_install: true, progress: 0, message: "",
+    notes: "## What's changed\n- Faster separation\n- <b>not HTML</b>: notes are plain text",
+    page_url: "https://github.com/I1Kuz/qurator-reformer/releases/tag/v1.2.0",
+  };
   const models = [
     { id: "roformer-model-bs-roformer-sw-by-jarredou", name: "BS-RoFormer SW", architecture: "bs_roformer", category: "Multi-stem", stems: ["vocals", "drums", "bass", "guitar", "piano", "other"], installed: true, size_mb: 698, source: "builtin", favorite: true, recommended: ["multi_stem"], vram_gb: 5.5, author: "jarredou", notes: "6-stem BS-RoFormer.", download: "" },
     { id: "demucs.htdemucs_ft", name: "HTDemucs FT (4-Stem)", architecture: "htdemucs_ft", category: "Multi-stem", stems: ["drums", "bass", "other", "vocals"], installed: false, size_mb: 320, source: "builtin", favorite: false, recommended: ["multi_stem"], vram_gb: 3.5, author: "Meta", notes: "", download: "" },
@@ -152,7 +157,7 @@ export function createMock(push) {
       input_folder: "D:/Music/Album", output_folder: "D:/Music/Album/separated", effective_output: "D:/Music/Album/separated",
       device: "cuda", vram_limit: 0, chunk_size_preset: "Big", overlap: 4, tta: false, batch_size: 1,
       export_format: "WAV 32-bit (Float)", sample_rate_mode: "model_native", conflict_policy: "new_run_dir", clipping_policy: "warn_only",
-      offline_mode: false, precision: "auto", download_mirror: "auto",
+      offline_mode: false, precision: "auto", download_mirror: "auto", check_updates: true,
     },
     choices: {
       device: ["auto", "cuda", "cpu"], export_format: ["MP3 320kbps", "WAV 16-bit", "WAV 24-bit", "WAV 32-bit (Float)", "FLAC"],
@@ -354,6 +359,12 @@ export function createMock(push) {
     pick_files: () => ok({ added: 0, found: 0 }),
     pick_input_folder: () => ok(state),
     pick_output_folder: () => ok(state),
+    update_state: () => ok(updateState),
+    update_check_now: () => { updateState = { ...updateState, phase: "available" }; push([{ kind: "update", payload: structuredClone(updateState) }]); return ok(updateState); },
+    update_install: () => { updateState = { ...updateState, phase: "downloading", message: "Downloading the update...", progress: 0.4 }; push([{ kind: "update", payload: structuredClone(updateState) }]); return ok(updateState); },
+    update_skip: () => { updateState = { ...updateState, phase: "idle", version: "" }; push([{ kind: "update", payload: structuredClone(updateState) }]); return ok(updateState); },
+    update_cancel: () => { updateState = { ...updateState, phase: "available", message: "", progress: 0 }; push([{ kind: "update", payload: structuredClone(updateState) }]); return ok(updateState); },
+    update_open_page: () => ok(null),
     pick_models_folder: () => { state.storage = { ...state.storage, configured: "D:/Models", restart_required: true }; return ok(state); },
     reset_models_folder: () => { state.storage = { ...state.storage, configured: "", restart_required: false }; return ok(state); },
     mixer_state: () => ok(mixer),
