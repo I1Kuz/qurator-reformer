@@ -1,6 +1,8 @@
 # Runtime stamp: which uv.lock and mode (cuda/cpu) an AI runtime was built from.
 # Dot-sourced by install_runtime.ps1. The installer (setup.iss, RuntimeIsCurrent) reads the same
 # file, so keep it compact JSON: {"mode":"cuda","lock_sha256":"<lowercase hex>"}.
+# Only .NET calls, no module cmdlets (Get-FileHash, ConvertTo-Json): Windows PowerShell 5.1 started
+# from a PowerShell 7 session inherits PS7's PSModulePath and cannot load its own Utility module.
 
 $script:RuntimeStampName = "bsr-runtime-stamp.json"
 
@@ -18,22 +20,31 @@ function Read-RuntimeStamp {
     $path = Join-Path $RuntimeDir $script:RuntimeStampName
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
     try {
-        $data = [System.IO.File]::ReadAllText($path) | ConvertFrom-Json
+        $text = [System.IO.File]::ReadAllText($path)
     } catch {
         return $null
     }
-    if (-not ($data.mode -is [string]) -or -not ($data.lock_sha256 -is [string])) { return $null }
-    return $data
+    $m = [regex]::Match($text, '^\{"mode":"(cuda|cpu)","lock_sha256":"([0-9a-f]{64})"\}$')
+    if (-not $m.Success) { return $null }
+    return [pscustomobject]@{ mode = $m.Groups[1].Value; lock_sha256 = $m.Groups[2].Value }
 }
 
 function Get-LockHash {
     param([string]$LockFile)
-    return (Get-FileHash -LiteralPath $LockFile -Algorithm SHA256).Hash.ToLowerInvariant()
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [System.IO.File]::OpenRead($LockFile)
+    try {
+        $bytes = $sha.ComputeHash($stream)
+    } finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+    return ([System.BitConverter]::ToString($bytes) -replace "-", "").ToLowerInvariant()
 }
 
 function Write-RuntimeStamp {
     param([string]$RuntimeDir, [string]$Mode, [string]$LockFile)
-    $json = [ordered]@{ mode = $Mode; lock_sha256 = (Get-LockHash $LockFile) } | ConvertTo-Json -Compress
+    $json = '{"mode":"' + $Mode + '","lock_sha256":"' + (Get-LockHash $LockFile) + '"}'
     $path = Join-Path $RuntimeDir $script:RuntimeStampName
     [System.IO.File]::WriteAllText($path, $json, (New-Object System.Text.UTF8Encoding($false)))
 }
