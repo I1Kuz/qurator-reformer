@@ -6,7 +6,7 @@ description: Use when starting or finishing any implementation task for the DAW 
 # DAW task workflow
 
 1. **Find the task in the plan.** Open the milestone file in `docs/plans/daw/milestones/` (map, dependencies and status: `docs/plans/daw/README.md`, section «Карта вех»). The milestone file is the single source for its scope («Входит», «Не входит»), tasks («Задачи») and acceptance («Приёмка»). `README.md` also maps every section `§N` to its file. Note the milestone label (`M00`, `M01`, …), your task row and the sections it refers to. Read those sections fully before writing code. Do not start work outside the milestone scope or on a milestone whose «Зависит от» items are not accepted.
-   - **Draft milestone** (`**Детализация:** черновик`, no task table): do not write code. First propose the task table in the format of `M03-timeline-player.md` (ID `Mxx-Tnn`, 1–3 days each, «После», artifact, «Готово, когда» tied to an acceptance item), as a separate `docs:` branch for the owner's approval. Every acceptance item must be covered by at least one task.
+   - **Draft milestone** (`**Детализация:** черновик`, no task table): do not write code. First propose the task table in the format of `M04-timeline-player.md` (ID `Mxx-Tnn`, 1–3 days each, «После», artifact, «Готово, когда» tied to an acceptance item), as a separate `docs:` branch for the owner's approval. Every acceptance item must be covered by at least one task.
 2. **Branch.** `git switch develop && git pull` then `git switch -c agent/<short-task-name>`. Never work on `main` or `develop`.
 3. **Write the test first.**
    - Name the test so it maps to the acceptance criterion it proves.

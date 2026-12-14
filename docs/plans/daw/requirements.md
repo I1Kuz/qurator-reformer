@@ -223,74 +223,74 @@ NFR-05, NFR-18, NFR-19, NFR-22 проверяются в каждой вехе; 
 
 | ID | Вехи |
 |---|---|
-| FR-01 | [M03](milestones/M03-timeline-player.md) (аудиотреки, master); [M07](milestones/M07-buses-sends-pdc.md) (группы, return); [M10](milestones/M10-midi-piano-roll.md) (MIDI-треки) |
-| FR-02 | [M04](milestones/M04-clip-editor.md) |
-| FR-03 | [M01](milestones/M01-edits-survive-crash.md) (undo переживает рестарт); [M03](milestones/M03-timeline-player.md) |
-| FR-04 | [M04](milestones/M04-clip-editor.md) |
-| FR-05 | [M03](milestones/M03-timeline-player.md) |
-| FR-06 | [M04](milestones/M04-clip-editor.md) (реверс, нормализация, нарезка в клипы); [M11](milestones/M11-sampler-midi-learn.md) (нарезка в сэмплер) |
-| FR-07 | [M03](milestones/M03-timeline-player.md) (импорт); [M05](milestones/M05-ai-timeline-export.md) (браузер и библиотека сэмплов) |
-| FR-08 | [M00](milestones/M00-engine-plays-ab.md) (A/B на движке); [M02](milestones/M02-react-app.md) |
-| FR-10 | [M10](milestones/M10-midi-piano-roll.md) |
-| FR-11 | [M12](milestones/M12-patterns-step-sequencer.md) |
-| FR-12 | [M13](milestones/M13-composition-tools.md) |
-| FR-13 | [M11](milestones/M11-sampler-midi-learn.md) |
-| FR-14 | [M10](milestones/M10-midi-piano-roll.md) |
+| FR-01 | [M04](milestones/M04-timeline-player.md) (аудиотреки, master); [M08](milestones/M08-buses-sends-pdc.md) (группы, return); [M11](milestones/M11-midi-piano-roll.md) (MIDI-треки) |
+| FR-02 | [M05](milestones/M05-clip-editor.md) |
+| FR-03 | [M02](milestones/M02-edits-survive-crash.md) (undo переживает рестарт); [M04](milestones/M04-timeline-player.md) |
+| FR-04 | [M05](milestones/M05-clip-editor.md) |
+| FR-05 | [M04](milestones/M04-timeline-player.md) |
+| FR-06 | [M05](milestones/M05-clip-editor.md) (реверс, нормализация, нарезка в клипы); [M12](milestones/M12-sampler-midi-learn.md) (нарезка в сэмплер) |
+| FR-07 | [M04](milestones/M04-timeline-player.md) (импорт); [M06](milestones/M06-ai-timeline-export.md) (браузер и библиотека сэмплов) |
+| FR-08 | [M00](milestones/M00-engine-plays-ab.md) (A/B на движке); [M03](milestones/M03-react-app.md) |
+| FR-10 | [M11](milestones/M11-midi-piano-roll.md) |
+| FR-11 | [M13](milestones/M13-patterns-step-sequencer.md) |
+| FR-12 | [M14](milestones/M14-composition-tools.md) |
+| FR-13 | [M12](milestones/M12-sampler-midi-learn.md) |
+| FR-14 | [M11](milestones/M11-midi-piano-roll.md) |
 | FR-15 | [DS](spikes/ds-synth.md) |
-| FR-16 | [M11](milestones/M11-sampler-midi-learn.md) |
-| FR-20 | [M07](milestones/M07-buses-sends-pdc.md) (шины, посылы, PDC); [M08](milestones/M08-builtin-fx-automation.md) (sidechain) |
-| FR-21 | [M08](milestones/M08-builtin-fx-automation.md) |
-| FR-22 | [M08](milestones/M08-builtin-fx-automation.md) (волна 0); [M14](milestones/M14-df1-filters-presets.md) (волна 1, пачка 1); [M15](milestones/M15-df1-delay-reverb.md) (волна 1, пачка 2); [M21](milestones/M21-df1-dynamics-distortion.md) (волна 1, пачка 3); [M22](milestones/M22-df1-modulation-rhythm.md) (волна 1, пачка 4) |
-| FR-23 | [M39](milestones/M39-df2-basic.md); [M40](milestones/M40-df2-character.md); [M41](milestones/M41-df2-eq-convolution.md); [M42](milestones/M42-df2-tables-pitch.md); [M43](milestones/M43-df2-containers-pitch-correction.md) |
-| FR-24 | [M23](milestones/M23-modulation.md) |
-| FR-25 | [M08](milestones/M08-builtin-fx-automation.md) (метры); [M26](milestones/M26-ai-remix-mastering.md) (мастеринг по стемам) |
-| FR-26 | [M16](milestones/M16-plugin-scanner-safe-mode.md) (эффекты); [M17](milestones/M17-vst3-state-latency.md) (GUI, state); [M18](milestones/M18-vst3-instruments.md) (инструменты, multi-out, sidechain) |
-| FR-26a | [M38](milestones/M38-clap.md) |
-| FR-27 | [M16](milestones/M16-plugin-scanner-safe-mode.md) |
-| FR-28 | [M25](milestones/M25-freeze-bounce.md) |
-| FR-29 | [M26](milestones/M26-ai-remix-mastering.md) |
+| FR-16 | [M12](milestones/M12-sampler-midi-learn.md) |
+| FR-20 | [M08](milestones/M08-buses-sends-pdc.md) (шины, посылы, PDC); [M09](milestones/M09-builtin-fx-automation.md) (sidechain) |
+| FR-21 | [M09](milestones/M09-builtin-fx-automation.md) |
+| FR-22 | [M09](milestones/M09-builtin-fx-automation.md) (волна 0); [M15](milestones/M15-df1-filters-presets.md) (волна 1, пачка 1); [M16](milestones/M16-df1-delay-reverb.md) (волна 1, пачка 2); [M22](milestones/M22-df1-dynamics-distortion.md) (волна 1, пачка 3); [M23](milestones/M23-df1-modulation-rhythm.md) (волна 1, пачка 4) |
+| FR-23 | [M40](milestones/M40-df2-basic.md); [M41](milestones/M41-df2-character.md); [M42](milestones/M42-df2-eq-convolution.md); [M43](milestones/M43-df2-tables-pitch.md); [M44](milestones/M44-df2-containers-pitch-correction.md) |
+| FR-24 | [M24](milestones/M24-modulation.md) |
+| FR-25 | [M09](milestones/M09-builtin-fx-automation.md) (метры); [M27](milestones/M27-ai-remix-mastering.md) (мастеринг по стемам) |
+| FR-26 | [M17](milestones/M17-plugin-scanner-safe-mode.md) (эффекты); [M18](milestones/M18-vst3-state-latency.md) (GUI, state); [M19](milestones/M19-vst3-instruments.md) (инструменты, multi-out, sidechain) |
+| FR-26a | [M39](milestones/M39-clap.md) |
+| FR-27 | [M17](milestones/M17-plugin-scanner-safe-mode.md) |
+| FR-28 | [M26](milestones/M26-freeze-bounce.md) |
+| FR-29 | [M27](milestones/M27-ai-remix-mastering.md) |
 | FR-30 | не назначено (приоритет C, после D6) |
-| FR-31 | [M43](milestones/M43-df2-containers-pitch-correction.md) |
-| FR-40 | [M19](milestones/M19-recording.md) (запись, punch, count-in); [M20](milestones/M20-takes-comping.md) (дубли, comping) |
-| FR-41 | [M19](milestones/M19-recording.md) |
-| FR-42 | [M11](milestones/M11-sampler-midi-learn.md) |
-| FR-43 | [M24](milestones/M24-controllers.md) |
-| FR-44 | [M44](milestones/M44-live-scenes.md) (сцены, запуск); [M45](milestones/M45-live-recording.md) (запись) |
-| FR-50 | [M05](milestones/M05-ai-timeline-export.md) |
-| FR-51 | [M02](milestones/M02-react-app.md) |
-| FR-52 | [M26](milestones/M26-ai-remix-mastering.md) |
-| FR-60 | [M05](milestones/M05-ai-timeline-export.md) |
-| FR-61 | [M09](milestones/M09-stems-dawproject.md) |
-| FR-62 | [M09](milestones/M09-stems-dawproject.md) |
-| FR-70 | [M29](milestones/M29-browser-player-preview.md) (прослушивание); [M30](milestones/M30-browser-graph-fx.md) (правка); [M31](milestones/M31-browser-freeze-report.md); [M32](milestones/M32-remote-release.md) |
-| FR-71 | [M27](milestones/M27-server-sessions.md) (хранение, роли, изоляция); [M28](milestones/M28-server-jobs-export.md) (ИИ, экспорт, квоты); [M32](milestones/M32-remote-release.md) |
-| FR-73 | [M33](milestones/M33-connect-devices.md) (устройства); [M34](milestones/M34-connect-replication.md) (синхронизация); [M35](milestones/M35-connect-handover.md) (передача); [M36](milestones/M36-connect-media-audio.md) (медиа, звук); [M37](milestones/M37-connect-jobs.md) |
+| FR-31 | [M44](milestones/M44-df2-containers-pitch-correction.md) |
+| FR-40 | [M20](milestones/M20-recording.md) (запись, punch, count-in); [M21](milestones/M21-takes-comping.md) (дубли, comping) |
+| FR-41 | [M20](milestones/M20-recording.md) |
+| FR-42 | [M12](milestones/M12-sampler-midi-learn.md) |
+| FR-43 | [M25](milestones/M25-controllers.md) |
+| FR-44 | [M45](milestones/M45-live-scenes.md) (сцены, запуск); [M46](milestones/M46-live-recording.md) (запись) |
+| FR-50 | [M06](milestones/M06-ai-timeline-export.md) |
+| FR-51 | [M03](milestones/M03-react-app.md) |
+| FR-52 | [M27](milestones/M27-ai-remix-mastering.md) |
+| FR-60 | [M06](milestones/M06-ai-timeline-export.md) |
+| FR-61 | [M10](milestones/M10-stems-dawproject.md) |
+| FR-62 | [M10](milestones/M10-stems-dawproject.md) |
+| FR-70 | [M30](milestones/M30-browser-player-preview.md) (прослушивание); [M31](milestones/M31-browser-graph-fx.md) (правка); [M32](milestones/M32-browser-freeze-report.md); [M33](milestones/M33-remote-release.md) |
+| FR-71 | [M28](milestones/M28-server-sessions.md) (хранение, роли, изоляция); [M29](milestones/M29-server-jobs-export.md) (ИИ, экспорт, квоты); [M33](milestones/M33-remote-release.md) |
+| FR-73 | [M34](milestones/M34-connect-devices.md) (устройства); [M35](milestones/M35-connect-replication.md) (синхронизация); [M36](milestones/M36-connect-handover.md) (передача); [M37](milestones/M37-connect-media-audio.md) (медиа, звук); [M38](milestones/M38-connect-jobs.md) |
 | FR-72 | [D8](spikes/d8-collaboration.md) |
-| FR-80 | [M06](milestones/M06-workspace.md) |
-| FR-81 | [M06](milestones/M06-workspace.md) |
-| FR-82 | [M04](milestones/M04-clip-editor.md) |
-| NFR-01 | [M01](milestones/M01-edits-survive-crash.md) |
-| NFR-02 | [M01](milestones/M01-edits-survive-crash.md) |
-| NFR-03 | [M03](milestones/M03-timeline-player.md) |
-| NFR-04 | [M03](milestones/M03-timeline-player.md) |
-| NFR-05 | [M00](milestones/M00-engine-plays-ab.md) |
-| NFR-06 | [M01](milestones/M01-edits-survive-crash.md) |
-| NFR-07 | [M10](milestones/M10-midi-piano-roll.md) |
-| NFR-08 | [M19](milestones/M19-recording.md) |
+| FR-80 | [M07](milestones/M07-workspace.md) |
+| FR-81 | [M07](milestones/M07-workspace.md) |
+| FR-82 | [M05](milestones/M05-clip-editor.md) |
+| NFR-01 | [M02](milestones/M02-edits-survive-crash.md) |
+| NFR-02 | [M02](milestones/M02-edits-survive-crash.md) |
+| NFR-03 | [M04](milestones/M04-timeline-player.md) |
+| NFR-04 | [M04](milestones/M04-timeline-player.md) |
+| NFR-05 | [M01](milestones/M01-device-and-checks.md) |
+| NFR-06 | [M02](milestones/M02-edits-survive-crash.md) |
+| NFR-07 | [M11](milestones/M11-midi-piano-roll.md) |
+| NFR-08 | [M20](milestones/M20-recording.md) |
 | NFR-09 | [M00](milestones/M00-engine-plays-ab.md) |
-| NFR-10 | [M14](milestones/M14-df1-filters-presets.md); [M30](milestones/M30-browser-graph-fx.md) |
-| NFR-11 | [M07](milestones/M07-buses-sends-pdc.md) |
-| NFR-12 | [M03](milestones/M03-timeline-player.md) |
-| NFR-13 | [M03](milestones/M03-timeline-player.md) (аудио); [M10](milestones/M10-midi-piano-roll.md) (ноты) |
-| NFR-14 | [M00](milestones/M00-engine-plays-ab.md) (локально: loopback + ticket); [M02](milestones/M02-react-app.md); [M27](milestones/M27-server-sessions.md) (удалённо: OIDC, роли, tenant) |
-| NFR-15 | [M06](milestones/M06-workspace.md) |
-| NFR-16 | [M17](milestones/M17-vst3-state-latency.md) |
-| NFR-17 | [M03](milestones/M03-timeline-player.md) |
-| NFR-18 | [M02](milestones/M02-react-app.md) |
+| NFR-10 | [M15](milestones/M15-df1-filters-presets.md); [M31](milestones/M31-browser-graph-fx.md) |
+| NFR-11 | [M08](milestones/M08-buses-sends-pdc.md) |
+| NFR-12 | [M04](milestones/M04-timeline-player.md) |
+| NFR-13 | [M04](milestones/M04-timeline-player.md) (аудио); [M11](milestones/M11-midi-piano-roll.md) (ноты) |
+| NFR-14 | [M00](milestones/M00-engine-plays-ab.md) (локально: loopback + ticket); [M03](milestones/M03-react-app.md); [M28](milestones/M28-server-sessions.md) (удалённо: OIDC, роли, tenant) |
+| NFR-15 | [M07](milestones/M07-workspace.md) |
+| NFR-16 | [M18](milestones/M18-vst3-state-latency.md) |
+| NFR-17 | [M04](milestones/M04-timeline-player.md) |
+| NFR-18 | [M03](milestones/M03-react-app.md) |
 | NFR-19 | [M00](milestones/M00-engine-plays-ab.md) |
-| NFR-20 | [M02](milestones/M02-react-app.md) |
-| NFR-21 | [M01](milestones/M01-edits-survive-crash.md) |
-| NFR-22 | [M00](milestones/M00-engine-plays-ab.md) |
-| NFR-23 | [M29](milestones/M29-browser-player-preview.md); [M31](milestones/M31-browser-freeze-report.md) |
-| NFR-24 | [M08](milestones/M08-builtin-fx-automation.md) |
-| NFR-25 | [M23](milestones/M23-modulation.md); [M25](milestones/M25-freeze-bounce.md) |
+| NFR-20 | [M03](milestones/M03-react-app.md) |
+| NFR-21 | [M02](milestones/M02-edits-survive-crash.md) |
+| NFR-22 | [M00](milestones/M00-engine-plays-ab.md); [M01](milestones/M01-device-and-checks.md) (hardware-пропуск) |
+| NFR-23 | [M30](milestones/M30-browser-player-preview.md); [M32](milestones/M32-browser-freeze-report.md) |
+| NFR-24 | [M09](milestones/M09-builtin-fx-automation.md) |
+| NFR-25 | [M24](milestones/M24-modulation.md); [M26](milestones/M26-freeze-bounce.md) |
