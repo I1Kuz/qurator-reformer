@@ -516,12 +516,15 @@ def test_phase2_recovery_commit_point_pre_and_post_commit(
             sys.executable,
             "-c",
             (
-                f"import sys, time; from pathlib import Path; sys.path.insert(0, {str(get_src_dir())!r}); "
+                f"import sys; from pathlib import Path; sys.path.insert(0, {str(get_src_dir())!r}); "
                 "from app.inference.file_lock import ExclusiveFileLock; "
                 f"l = ExclusiveFileLock(Path({str(other_lock)!r}), timeout_sec=2.0); l.acquire(); "
-                "print('LOCKED', flush=True); time.sleep(30)"
+                # Holds the lock until stdin closes, then exits cleanly. Killing it instead is racy on
+                # Windows: a venv python.exe is a launcher, and its child (which holds the lock) dies later.
+                "print('LOCKED', flush=True); sys.stdin.read(); l.release()"
             ),
         ],
+        stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
     )
@@ -563,8 +566,14 @@ def test_phase2_recovery_commit_point_pre_and_post_commit(
         finally:
             qm_pre.stop()
     finally:
-        holder.kill()
-        _ = holder.wait(timeout=5.0)
+        assert holder.stdin is not None
+        holder.stdin.close()
+        try:
+            _ = holder.wait(timeout=10.0)
+        except subprocess.TimeoutExpired:
+            holder.kill()
+            _ = holder.wait(timeout=5.0)
+            raise
 
     # Now unlocked staging dir IS safely cleaned when unheld
     assert cleanup_orphan_staging(out_dir, job_id="other-live-job") == 1
