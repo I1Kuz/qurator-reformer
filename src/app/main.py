@@ -9,7 +9,12 @@ sys.path.insert(0, str(current_dir))
 
 from app.core.logging import setup_logging
 from app.core.models_location import activate_models_location
-from app.core.paths import ensure_directories, get_legacy_user_models_dir, get_user_data_dir
+from app.core.paths import (
+    ensure_directories,
+    find_unused_user_runtime,
+    get_legacy_user_models_dir,
+    get_user_data_dir,
+)
 from app.models.store_migration import migrate_user_metadata
 
 
@@ -46,6 +51,9 @@ def main() -> None:
     _enable_dpi_awareness()
     ensure_directories()
     logger = setup_logging()
+    unused_runtime = find_unused_user_runtime()
+    if unused_runtime is not None:
+        logger.warning("Unused per-user AI runtime (the shared one is used); you can delete it: %s", unused_runtime)
     # Weights folder shared by all users of this PC when possible; exported to the worker via env.
     models_location = activate_models_location()
     logger.info("Models folder: %s (%s)", models_location.path, models_location.kind)

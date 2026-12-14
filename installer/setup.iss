@@ -60,24 +60,56 @@ Source: "..\scripts\setup_runtime.bat"; DestDir: "{app}\scripts"; Flags: ignorev
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\resources\icons\app.ico"
-Name: "{group}\Install AI Runtime (CUDA)"; Filename: "{app}\scripts\setup_runtime.bat"; Parameters: "cuda"; WorkingDir: "{app}"; IconFilename: "{app}\resources\icons\app.ico"
+Name: "{group}\Install AI Runtime (CUDA)"; Filename: "{app}\scripts\setup_runtime.bat"; Parameters: "{code:ShortcutRuntimeArgs}"; WorkingDir: "{app}"; IconFilename: "{app}\resources\icons\app.ico"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\resources\icons\app.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_runtime.ps1"" -Mode cuda -TargetDir ""{localappdata}\BSRoFormer Studio\runtime"" -UvExe ""{app}\uv.exe"" -ProjectDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Installing Python 3.12 + PyTorch CUDA AI runtime (this may take several minutes)..."; Flags: runhidden waituntilterminated; Tasks: runtime_cuda; Check: NeedsRuntimeInstall
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_runtime.ps1"" -Mode cpu -TargetDir ""{localappdata}\BSRoFormer Studio\runtime"" -UvExe ""{app}\uv.exe"" -ProjectDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Installing Python 3.12 + PyTorch CPU AI runtime (this may take a few minutes)..."; Flags: runhidden waituntilterminated; Tasks: runtime_cpu; Check: NeedsRuntimeInstall
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_runtime.ps1"" -Mode cuda -TargetDir ""{code:RuntimeDir}"" {code:RuntimeScopeArgs} -UvExe ""{app}\uv.exe"" -ProjectDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Installing Python 3.12 + PyTorch CUDA AI runtime (this may take several minutes)..."; Flags: runhidden waituntilterminated; Tasks: runtime_cuda; Check: NeedsRuntimeInstall
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_runtime.ps1"" -Mode cpu -TargetDir ""{code:RuntimeDir}"" {code:RuntimeScopeArgs} -UvExe ""{app}\uv.exe"" -ProjectDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Installing Python 3.12 + PyTorch CPU AI runtime (this may take a few minutes)..."; Flags: runhidden waituntilterminated; Tasks: runtime_cpu; Check: NeedsRuntimeInstall
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\runtime"
+Type: filesandordirs; Name: "{app}\runtime-python"
 
 [Code]
+// All-users (admin) install: one AI runtime per PC in the app's runtime folder, readable by every user.
+// Per-user install: the runtime stays in the installing user's %LOCALAPPDATA%.
+function RuntimeDir(Param: String): String;
+begin
+  if IsAdminInstallMode then
+    Result := ExpandConstant('{app}\runtime')
+  else
+    Result := ExpandConstant('{localappdata}\BSRoFormer Studio\runtime');
+end;
+
+function RuntimeScopeArgs(Param: String): String;
+begin
+  if IsAdminInstallMode then
+    Result := '-Shared'
+  else
+    Result := '';
+end;
+
+function ShortcutRuntimeArgs(Param: String): String;
+begin
+  if IsAdminInstallMode then
+    Result := 'cuda shared'
+  else
+    Result := 'cuda';
+end;
+
+function HasRuntime(Dir: String): Boolean;
+begin
+  Result := FileExists(Dir + '\python.exe') or FileExists(Dir + '\Scripts\python.exe');
+end;
+
+// In admin mode only the shared runtime counts: the admin's own per-user runtime
+// would leave every other user of the PC without one.
 function NeedsRuntimeInstall(): Boolean;
 begin
-  Result :=
-    (not FileExists(ExpandConstant('{app}\runtime\python.exe'))) and
-    (not FileExists(ExpandConstant('{app}\runtime\Scripts\python.exe'))) and
-    (not FileExists(ExpandConstant('{localappdata}\BSRoFormer Studio\runtime\python.exe'))) and
-    (not FileExists(ExpandConstant('{localappdata}\BSRoFormer Studio\runtime\Scripts\python.exe')));
+  Result := not HasRuntime(RuntimeDir(''));
+  if Result and not IsAdminInstallMode then
+    Result := not HasRuntime(ExpandConstant('{app}\runtime'));
 end;
