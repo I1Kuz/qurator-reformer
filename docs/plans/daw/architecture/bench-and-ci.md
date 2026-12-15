@@ -46,6 +46,7 @@
 <a id="s14-1"></a>
 
 ### 14.1 Наблюдаемость
+- Отчёты о сбоях отправляются на наш сервер только по согласию пользователя ([решение владельца 2026-12-15](../decisions.md#owner-2026-12-15)).
 - Логи local: `%LOCALAPPDATA%/BSRStudio/logs/`, отдельные JSONL для host, engine, scanner; ротация 5 файлов × 10 MiB на процесс.
 - Поля: `utc, level, build_id, process, engine_epoch, cmd_id?, job_id?, event_code, duration_us?`. По умолчанию INFO; DEBUG — на 30 минут по действию пользователя.
 - RT-код пишет только счётчики и предвыделенные записи, которые читаются вне callback.
