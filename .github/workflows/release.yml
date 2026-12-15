@@ -89,6 +89,7 @@ jobs:
           $scriptsDir = Join-Path $appDir "scripts"
           New-Item -ItemType Directory -Force -Path $scriptsDir | Out-Null
           Copy-Item -LiteralPath "scripts\install_runtime.ps1" -Destination $scriptsDir -Force
+          Copy-Item -LiteralPath "scripts\runtime_stamp.ps1" -Destination $scriptsDir -Force
           Copy-Item -LiteralPath "scripts\setup_runtime.bat" -Destination $scriptsDir -Force
 
           New-Item -ItemType Directory -Force -Path "dist\release" | Out-Null
@@ -117,6 +118,41 @@ jobs:
           $setupExe = "dist\installer\BS-RoFormer-Infer-Studio-v$($env:APP_VERSION)-Setup-win64.exe"
           if (-not (Test-Path -LiteralPath $setupExe)) { throw "Missing setup executable: $setupExe" }
           Copy-Item -LiteralPath $setupExe -Destination "dist\release\" -Force
+
+      # Code signing through SignPath's free open-source program. The in-app updater installs only
+      # installers with a valid signature (src/app/updates/authenticode.py). Skipped until the
+      # repository variables and the SIGNPATH_API_TOKEN secret are set up.
+      - name: Upload unsigned installer for signing
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: dist/release/*-Setup-win64.exe
+          if-no-files-found: error
+
+      - name: Sign installer with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/signed
+
+      - name: Use the signed installer
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem -Path "dist\signed" -Recurse -Filter "*-Setup-win64.exe" | Select-Object -First 1
+          if (-not $signed) { throw "SignPath returned no signed installer" }
+          $sig = Get-AuthenticodeSignature -LiteralPath $signed.FullName
+          if ($sig.Status -ne "Valid") { throw "Signed installer has an invalid signature: $($sig.Status)" }
+          Write-Host "Signed by: $($sig.SignerCertificate.Subject)"
+          Copy-Item -LiteralPath $signed.FullName -Destination "dist\release\" -Force
 
       - name: Generate SHA256SUMS.txt
         shell: pwsh

@@ -57,6 +57,9 @@ class AppSettings:
     user_chains: list[dict[str, object]] = field(default_factory=list)
     # Weights folder chosen by the user ("" = automatic: shared %PROGRAMDATA% store or per-user fallback).
     models_dir: str = ""
+    # Auto-update: ask about new GitHub releases at startup; a version the user chose to skip.
+    check_updates: bool = True
+    skipped_update_version: str = ""
 
 
 def _sanitize_id_list(raw: object, limit: int) -> tuple[list[str], bool]:

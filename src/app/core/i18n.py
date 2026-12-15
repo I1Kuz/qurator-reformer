@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import final
 
+from app.core.i18n_updates import EN_UPDATES, UK_UPDATES, UpdatesTranslations
+
 
 class AppLanguage(StrEnum):
     EN = "en"
@@ -645,6 +647,7 @@ class AppTranslations:
     lab: LabTranslations
     web: WebTranslations
     models_storage: ModelsStorageTranslations
+    updates: UpdatesTranslations
 
 
 # ---------------------------------------------------------------------------
@@ -1331,6 +1334,7 @@ _EN_TRANSLATIONS = AppTranslations(
         migration_done="Downloaded models moved to the shared folder.",
         migration_failed="Some models could not be moved to the shared folder. The app will retry at next start.",
     ),
+    updates=EN_UPDATES,
 )
 
 
@@ -2018,6 +2022,7 @@ _UK_TRANSLATIONS = AppTranslations(
         migration_done="Завантажені моделі перенесено у спільну папку.",
         migration_failed="Деякі моделі не вдалося перенести у спільну папку. Застосунок спробує знову під час наступного запуску.",
     ),
+    updates=UK_UPDATES,
 )
 
 _TRANSLATIONS: dict[str, AppTranslations] = {

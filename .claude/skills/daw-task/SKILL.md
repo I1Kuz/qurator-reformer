@@ -1,15 +1,16 @@
 ---
 name: daw-task
-description: Use when starting or finishing any implementation task for the DAW (stages D0–D8, DF1, DM, DC, DW, DN and others in the DAW plan). Covers picking the task, branch, test-first loop and the definition of done.
+description: Use when starting or finishing any implementation task for the DAW (milestones M00, M01, … of stages D0–D8, DF1, DM, DC, DW, DN and others in the DAW plan). Covers picking the task, branch, test-first loop and the definition of done.
 ---
 
 # DAW task workflow
 
-1. **Find the task in the plan.** Open `docs/plans/DAW_ARCHITECTURE_PLAN.md`, §15 (stages) and §15.1 (D0 step list). Note the stage label (`D0`, `DF1`, …), the acceptance criteria and the sections the task refers to. Read those sections fully before writing code.
+1. **Find the task in the plan.** Open the milestone file in `docs/plans/daw/milestones/` (map, dependencies and status: `docs/plans/daw/README.md`, section «Карта вех»). The milestone file is the single source for its scope («Входит», «Не входит»), tasks («Задачи») and acceptance («Приёмка»). `README.md` also maps every section `§N` to its file. Note the milestone label (`M00`, `M01`, …), your task row and the sections it refers to. Read those sections fully before writing code. Do not start work outside the milestone scope or on a milestone whose «Зависит от» items are not accepted.
+   - **Draft milestone** (`**Детализация:** черновик`, no task table): do not write code. First propose the task table in the format of `M04-timeline-player.md` (ID `Mxx-Tnn`, 1–3 days each, «После», artifact, «Готово, когда» tied to an acceptance item), as a separate `docs:` branch for the owner's approval. Every acceptance item must be covered by at least one task.
 2. **Branch.** `git switch develop && git pull` then `git switch -c agent/<short-task-name>`. Never work on `main` or `develop`.
 3. **Write the test first.**
    - Name the test so it maps to the acceptance criterion it proves.
-   - C++ tests are registered in ctest with the stage label (`gtest_discover_tests(... PROPERTIES LABELS <STAGE>)`).
+   - C++ tests are registered in ctest with the milestone label (`gtest_discover_tests(... PROPERTIES LABELS <MILESTONE>)`).
    - Python tests go to `tests/`; GPU-only tests skip without CUDA.
    - Run it and see it fail for the right reason.
 4. **Implement the smallest change** that makes the test pass. Keep files under ~400 lines and functions under ~60.

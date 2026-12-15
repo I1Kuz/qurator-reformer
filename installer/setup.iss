@@ -56,6 +56,7 @@ Source: "..\resources\icons\app.ico"; DestDir: "{app}\resources\icons"; Flags: i
 Source: "..\pyproject.toml"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\uv.lock"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\scripts\install_runtime.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "..\scripts\runtime_stamp.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\setup_runtime.bat"; DestDir: "{app}\scripts"; Flags: ignoreversion
 
 [Icons]
@@ -68,12 +69,20 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilen
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_runtime.ps1"" -Mode cuda -TargetDir ""{code:RuntimeDir}"" {code:RuntimeScopeArgs} -UvExe ""{app}\uv.exe"" -ProjectDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Installing Python 3.12 + PyTorch CUDA AI runtime (this may take several minutes)..."; Flags: runhidden waituntilterminated; Tasks: runtime_cuda; Check: NeedsRuntimeInstall
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_runtime.ps1"" -Mode cpu -TargetDir ""{code:RuntimeDir}"" {code:RuntimeScopeArgs} -UvExe ""{app}\uv.exe"" -ProjectDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Installing Python 3.12 + PyTorch CPU AI runtime (this may take a few minutes)..."; Flags: runhidden waituntilterminated; Tasks: runtime_cpu; Check: NeedsRuntimeInstall
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+; In-app update (silent, /relaunch=1): start the app again as the user once the update is done.
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait runasoriginaluser; Check: IsUpdateRelaunch
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\runtime"
 Type: filesandordirs; Name: "{app}\runtime-python"
 
 [Code]
+// Set by the in-app updater (src/app/updates/install.py) together with /SILENT.
+function IsUpdateRelaunch(): Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:relaunch|0}') = '1');
+end;
+
 // All-users (admin) install: one AI runtime per PC in the app's runtime folder, readable by every user.
 // Per-user install: the runtime stays in the installing user's %LOCALAPPDATA%.
 function RuntimeDir(Param: String): String;
@@ -105,11 +114,41 @@ begin
   Result := FileExists(Dir + '\python.exe') or FileExists(Dir + '\Scripts\python.exe');
 end;
 
-// In admin mode only the shared runtime counts: the admin's own per-user runtime
-// would leave every other user of the PC without one.
+function RuntimeMode(): String;
+begin
+  if WizardIsTaskSelected('runtime_cpu') then
+    Result := 'cpu'
+  else
+    Result := 'cuda';
+end;
+
+// True when the runtime was built from this release's uv.lock in the selected mode.
+// The stamp is written by scripts\runtime_stamp.ps1 as compact JSON.
+function RuntimeIsCurrent(Dir: String): Boolean;
+var
+  Stamp: AnsiString;
+  LockHash: String;
+begin
+  Result := False;
+  if not HasRuntime(Dir) then
+    Exit;
+  if not LoadStringFromFile(Dir + '\bsr-runtime-stamp.json', Stamp) then
+    Exit;
+  try
+    LockHash := Lowercase(GetSHA256OfFile(ExpandConstant('{app}\uv.lock')));
+  except
+    Exit;
+  end;
+  Result := (Pos('"lock_sha256":"' + LockHash + '"', String(Stamp)) > 0) and
+    (Pos('"mode":"' + RuntimeMode() + '"', String(Stamp)) > 0);
+end;
+
+// Install, or re-sync after an update that changed uv.lock (install_runtime.ps1 then keeps the venv
+// and downloads only changed packages). In admin mode only the shared runtime counts: the admin's
+// own per-user runtime would leave every other user of the PC without one.
 function NeedsRuntimeInstall(): Boolean;
 begin
-  Result := not HasRuntime(RuntimeDir(''));
+  Result := not RuntimeIsCurrent(RuntimeDir(''));
   if Result and not IsAdminInstallMode then
     Result := not HasRuntime(ExpandConstant('{app}\runtime'));
 end;

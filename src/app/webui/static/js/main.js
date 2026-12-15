@@ -11,6 +11,7 @@ import { loadModels, onAddonEvent, onVerifyEvent, renderModels } from "./views/m
 import { onDropped, renderSeparate } from "./views/separate.js";
 import { renderPlaceholder, renderSettings } from "./views/settings.js";
 import { renderDock, renderFoot, renderRail } from "./views/shell.js";
+import { onUpdateEvent } from "./views/update.js";
 
 const PAGES = [
   { id: "separate", key: "web.nav_separate", fb: "Separate" },
@@ -151,6 +152,8 @@ window.__bsrEvents = (batch) => {
       toast(payload.message, payload.phase === "failed" || payload.pending ? "error" : "info");
       if (payload.phase !== "started") void loadModels().then(() => store.page === "models" && notify("all"));
       stateChanged = true;
+    } else if (kind === "update") {
+      onUpdateEvent(payload);
     } else if (kind === "error") {
       toast(payload.message, "error");
     }

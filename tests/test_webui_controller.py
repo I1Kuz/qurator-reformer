@@ -213,6 +213,9 @@ def test_web_api_envelope(ctl: tuple[AppController, FakeQueue]) -> None:
     api = WebApi(controller)
     ok = api.update_settings({"tta": False})
     assert ok["ok"] is True and "settings" in ok["data"]
+    toggled = api.update_settings({"check_updates": False})
+    assert toggled["ok"] is True and toggled["data"]["settings"]["check_updates"] is False
+    assert api.update_state()["ok"] is False  # no update service attached
     bad = api.update_settings({"device": "tpu"})
     assert bad == {"ok": False, "error": {"code": "INVALID_SETTING", "message": bad["error"]["message"]}}
     with patch.object(controller, "get_state", side_effect=RuntimeError("boom")):

@@ -108,7 +108,7 @@ _ENUM_SETTINGS: dict[str, tuple[str, ...]] = {
     "language": tuple(LANGUAGE_DISPLAY_NAMES.keys()),
     "chunk_size_preset": tuple(p.key for p in CHUNK_PRESETS),
 }
-_BOOL_SETTINGS = frozenset({"tta", "offline_mode"})
+_BOOL_SETTINGS = frozenset({"tta", "offline_mode", "check_updates"})
 _INT_SETTINGS: dict[str, tuple[int, int]] = {"overlap": (1, 16), "batch_size": (1, 16)}
 _FLOAT_SETTINGS: dict[str, tuple[float, float]] = {"vram_limit": (0.0, 256.0)}
 _PATH_SETTINGS = frozenset({"input_folder", "output_folder"})
@@ -383,6 +383,7 @@ class AppController:
                     "offline_mode": s.offline_mode,
                     "precision": s.precision,
                     "download_mirror": s.download_mirror,
+                    "check_updates": s.check_updates,
                 },
                 "choices": {
                     "device": list(_ENUM_SETTINGS["device"]),

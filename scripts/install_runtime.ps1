@@ -9,6 +9,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "runtime_stamp.ps1")
 
 function Test-IsAdmin {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -93,9 +94,16 @@ try {
         throw "pyproject.toml not found in $ProjectDir"
     }
 
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $TargetDir) | Out-Null
-    & $UvExe venv --python 3.12 --clear $TargetDir
-    if ($LASTEXITCODE -ne 0) { throw "uv venv failed ($LASTEXITCODE)" }
+    # An update keeps the existing venv and syncs it to the new uv.lock, so only changed
+    # packages are downloaded instead of the whole multi-GB runtime.
+    $reuse = Test-RuntimeReusable -RuntimeDir $TargetDir -Mode $Mode
+    if (-not $reuse) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $TargetDir) | Out-Null
+        & $UvExe venv --python 3.12 --clear $TargetDir
+        if ($LASTEXITCODE -ne 0) { throw "uv venv failed ($LASTEXITCODE)" }
+    } else {
+        Write-Host "Updating the existing AI runtime in place."
+    }
 
     $PyExe = Join-Path (Join-Path $TargetDir "Scripts") "python.exe"
     if (-not (Test-Path -LiteralPath $PyExe)) {
@@ -120,6 +128,7 @@ try {
 
     & $PyExe -c "import torch, pymss, demucs_infer, soxr, soundfile; print('Runtime OK:', torch.__version__, 'CUDA:', torch.cuda.is_available())"
     if ($LASTEXITCODE -ne 0) { throw "Runtime verification failed ($LASTEXITCODE)" }
+    Write-RuntimeStamp -RuntimeDir $TargetDir -Mode $Mode -LockFile (Join-Path $ProjectDir "uv.lock")
 } finally {
     if ($SharedCacheDir) {
         Remove-Item -LiteralPath $SharedCacheDir -Recurse -Force -ErrorAction SilentlyContinue
