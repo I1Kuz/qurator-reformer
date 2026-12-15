@@ -8,7 +8,7 @@
 
 | Сейчас | В DAW |
 |---|---|
-| `audio_engine/player_process.py` + numpy-микшер | эталон B5 до прохождения паритета, затем «Edit из N треков» с режимом сравнения |
+| `audio_engine/player_process.py` + numpy-микшер | не переносится и не служит эталоном: B5 — golden-тест движка с аналитическим эталоном ([§0](../stages.md#s0)); заменяется на «Edit из N треков» с режимом сравнения и удаляется |
 | `ui_core/*` | обработчики команд реестра [§6.3](protocol.md#s6-3); `ControllerError` → `err.domain_code` |
 | `webui/static` | остаётся; + ARRANGE и piano roll; `pywebview.api` → WS-клиент |
 | ИИ (`worker_process`, очередь) | без изменений; результат — импорт [§10.3](frontend-input-ai.md#s10-3) |
