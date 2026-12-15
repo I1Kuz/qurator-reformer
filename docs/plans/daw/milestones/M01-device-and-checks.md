@@ -1,10 +1,10 @@
 # M01 — Движок устойчив к устройству и защищён проверками
 
-Веха [плана DAW](../README.md#milestones). **Этап:** D0 · **Метка приёмки:** `M01` · **Оценка:** 3–5 нед. · **Зависит от:** [M00](M00-engine-plays-ab.md) · **Детализация:** задачи расписаны
+Веха [плана DAW](../README.md#milestones). **Этап:** D0 · **Метка приёмки:** `M01` · **Оценка:** 2–3 нед. (было 3–5; урезано по [стратегической оценке 2026-12-15](../decisions.md#strategy-2026-12-15)) · **Зависит от:** [M00](M00-engine-plays-ab.md) · **Детализация:** задачи расписаны
 
 ## Что умеет приложение
 
-То же приложение, что в M00, но новый движок проверен на стенде: он переживает отсутствие и снятие аудиоустройства и работает на выбранных размерах блока и частотах. С этой вехи весь C++-код проходит полную систему проверок [§8.1](../architecture/build-and-checks.md#s8-1): санитайзеры, `/analyze`, защищённые пути и ночной фаззинг кодека и IPC. Черновые схемы freeze и preview опубликованы.
+То же приложение, что в M00, но новый движок проверен на стенде: он переживает отсутствие и снятие аудиоустройства и работает на выбранных размерах блока и частотах. С этой вехи C++-код проходит ASan и UBSan, а защищённые пути блокируют ослабление проверок ([§8.1](../architecture/build-and-checks.md#s8-1)). TSan, RTSan, полный clang-tidy и `/analyze` вводятся в [M10](M10-builtin-fx-automation.md) вместе с первым собственным DSP в аудиопотоке, ночной фаззинг — в [M33](M33-server-sessions.md), когда протокол принимает сообщения из сети. До M10 правило 6 AGENTS.md (realtime-код) проверяется ревью — навык `review-guardrails`.
 
 **Сценарий демо** на установленной сборке:
 1. Запустить приложение без аудиоустройства и открыть Mixer на новом движке: приложение сообщает, что устройства нет, и не падает.
@@ -15,15 +15,14 @@
 ## Входит
 
 - Hardware smoke на стенде: WASAPI shared, выбранные block/rate, отсутствие и снятие устройства, физический выход ([§14](../architecture/bench-and-ci.md#s14)).
-- `check-full` в CI: MSVC с ASan, Linux Clang с ASan/UBSan, TSan, RTSan и `-Wfunction-effects`, полный clang-tidy, `/analyze` ([§8.1](../architecture/build-and-checks.md#s8-1)).
+- `check-full` в CI: MSVC с ASan, Linux Clang с ASan/UBSan ([§8.1](../architecture/build-and-checks.md#s8-1)).
 - Защищённые пути и счётчик подавлений ([§8.1](../architecture/build-and-checks.md#s8-1)).
-- Ночной фаззинг декодера MessagePack, реестра и IPC-кадров; покрытие llvm-cov ([§8.1](../architecture/build-and-checks.md#s8-1)). Цели фаззинга и Mull для журнала, проекта и time map добавляются в их вехах.
-- Черновики `FreezeManifestV1`, `PreviewManifestV1` и фикстура `integration96` ([§7.5](../architecture/project-model.md#s7-5)).
 
 ## Не входит
 
 - Журнал правок, восстановление после падения и система проверок Python — [M02](M02-edits-survive-crash.md).
 - Перевод остальных экранов и полная система проверок фронтенда — [M03](M03-react-app.md).
+- Перенесено по [стратегической оценке 2026-12-15](../decisions.md#strategy-2026-12-15): TSan, RTSan и `-Wfunction-effects` (M01-T02), полный clang-tidy, `/analyze`, clang-format и запрещённые заголовки `dsp_core` (M01-T03) — [M10](M10-builtin-fx-automation.md); ночной фаззинг и llvm-cov (M01-T05) — [M33](M33-server-sessions.md); черновики `FreezeManifestV1` и фикстура `integration96` (№27) — [M30](M30-freeze-bounce.md), черновик `PreviewManifestV1` — [spike DW](../spikes/dw-spike.md).
 
 ## Требования
 
@@ -31,25 +30,21 @@ NFR-05, NFR-22 (hardware-пропуск — «не проверено») — [т
 
 ## Контракты
 
-[§0](../stages.md#s0), [§7.5](../architecture/project-model.md#s7-5), [§8.1](../architecture/build-and-checks.md#s8-1), [§14](../architecture/bench-and-ci.md#s14).
+[§0](../stages.md#s0), [§8.1](../architecture/build-and-checks.md#s8-1), [§14](../architecture/bench-and-ci.md#s14).
 
 <a id="tasks"></a>
 
 ## Задачи
 
-Номера 22 и 27 — сквозные по D0; задачи `M01-T*` добавлены при разбиении D0, в §15.1 их не было (система проверок C++ оценивалась отдельно, 2–4 нед.). Задача из другой вехи помечена в «После» своей вехой. Тесты несут метку `M01`, железные — ещё `hardware`.
+Номер 22 — сквозной по D0; задачи `M01-T*` добавлены при разбиении D0, в §15.1 их не было (система проверок C++ оценивалась отдельно, 2–4 нед.). Задачи 27, T02, T03, T05 перенесены (см. «Не входит»). Задача из другой вехи помечена в «После» своей вехой. Тесты несут метку `M01`, железные — ещё `hardware`.
 
 | № | Дни | После | Артефакт | Готово, когда |
 |---|---:|---|---|---|
 | 22 | 2 | 8 (M00), 13 (M00), 18 (M00) | `hardware_ab_smoke`, отчёт таймингов | WASAPI shared, выбранные block/rate, отсутствие и снятие устройства, физический выход проверены на стенде |
-| 27 | 2 | 5 (M00) | черновики `FreezeManifestV1`, `PreviewManifestV1` (`status: draft`), фикстура `integration96` | черновые схемы и vectors опубликованы (заморозка — [§0](../stages.md#s0) «Порядок заморозки схем»); проект с tempo, sidechain и двумя output ports есть в фикстурах вместе с native-эталоном PCM |
 | M01-T01 | 2 | 2 (M00) | пресет `check-full`, задания CI: MSVC Release и Debug + ASan, Linux Clang + ASan/UBSan | CI зелёный; намеренный выход за буфер → красный |
-| M01-T02 | 2 | T01 | TSan для `engine_core`; `[[clang::nonblocking]]` на RT-входах, `-Wfunction-effects`, RTSan | намеренные гонка данных и аллокация в `process` → красный |
-| M01-T03 | 1,5 | T01 | полный clang-tidy, `/analyze`, clang-format, проверка запрещённых заголовков `dsp_core` | голый `NOLINT` и запрещённый заголовок → красный |
 | M01-T04 | 1,5 | T01 | защищённые пути (`guard-approved`), счётчик подавлений против `develop` | ослабленный допуск golden и новое подавление без метки → красный |
-| M01-T05 | 2 | 6 (M00), 7 (M00) | libFuzzer: декодер MessagePack, реестр, IPC-кадры; ночной прогон ≥ 30 мин; llvm-cov | корпус в репозитории; найденный сбой воспроизводится командой из отчёта |
 
-Итого 13 рабочих дней задач; остальное в оценке вехи — интеграция, проверки и исправления.
+Итого 5,5 рабочего дня задач; остальное в оценке вехи — интеграция, проверки и исправления.
 
 <a id="acceptance"></a>
 
@@ -57,6 +52,5 @@ NFR-05, NFR-22 (hardware-пропуск — «не проверено») — [т
 
 - На установленной сборке зелёные `ctest --test-dir build -C Release -L '^M01$' --no-tests=error --output-on-failure` и `uv run pytest -q -p no:cacheprovider -k "not real_cuda"`; hardware-пропуск — «не проверено».
 - Сценарий демо пройден вручную владельцем.
-- Намеренно сломанная ветка ловится: аллокация в `process` (`-Wfunction-effects`/RTSan), гонка данных (TSan), выход за буфер (ASan), ослабленный допуск golden (защита путей), голый `NOLINT` (clang-tidy) ([§8.1](../architecture/build-and-checks.md#s8-1)).
+- Намеренно сломанная ветка ловится: выход за буфер (ASan), ослабленный допуск golden и новое подавление без метки (защита путей) ([§8.1](../architecture/build-and-checks.md#s8-1)). Аллокация в `process`, гонка данных и голый `NOLINT` ловятся с [M10](M10-builtin-fx-automation.md).
 - Hardware smoke на стенде пройден; пропуск — «не проверено».
-- Черновые схемы `FreezeManifestV1`, `PreviewManifestV1` и их vectors опубликованы со `status: draft`.
