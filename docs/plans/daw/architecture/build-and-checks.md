@@ -90,6 +90,8 @@
 - Ночью: фаззинг, Mull, полные property-тесты со случайным seed.
 - Задача агента выполнена только при зелёном `check-full`; ревью сильной моделью — после него.
 
+**С какой вехи** ([стратегическая оценка 2026-12-15](../decisions.md#strategy-2026-12-15)): ASan, clang-tidy по изменённым файлам и защита путей — с [M01](../milestones/M01-device-and-checks.md); TSan, RTSan, `-Wfunction-effects`, полный clang-tidy и `/analyze` — с [M10](../milestones/M10-builtin-fx-automation.md), первого собственного DSP в аудиопотоке; ночной фаззинг — с [M33](../milestones/M33-server-sessions.md), когда протокол принимает сообщения из сети. До этих вех `check-full` состоит из уже введённых проверок.
+
 <a id="s8-2"></a>
 
 ### 8.2 Python-хост: проверки и защита от ошибок ИИ-агентов (D0)

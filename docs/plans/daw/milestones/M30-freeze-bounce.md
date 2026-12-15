@@ -14,11 +14,12 @@ Freeze и bounce трека, render-to-new-clip. Замороженный тре
 ## Входит
 
 - `FreezeManifestV1`, `render_key`, многовыходные границы ([§7.5](../architecture/project-model.md#s7-5)).
+- Черновик `FreezeManifestV1` с vectors (`status: draft`) и фикстура `integration96`: проект с tempo, sidechain и двумя output ports вместе с native-эталоном PCM (№27, из [M01](M01-device-and-checks.md) по [стратегической оценке 2026-12-15](../decisions.md#strategy-2026-12-15)).
 - Render-to-new-clip.
 
 ## Не входит
 
-- ИИ-ремикс и мастеринг по стемам — [M31](M31-ai-remix-mastering.md).
+- Мастеринг по стемам и Auto-Suggest — [M31](M31-ai-remix-mastering.md).
 - Freeze в браузере — [M37](M37-browser-freeze-report.md).
 
 ## Требования

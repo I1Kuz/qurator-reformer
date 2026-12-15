@@ -18,7 +18,7 @@
 
 ## Не входит
 
-- LLM-ассистент — [M39](M39-llm-assistant.md).
+- LLM-ассистент — [M53](M53-assistant-arranger.md) и [M39](M39-llm-assistant.md).
 
 ## Требования
 
