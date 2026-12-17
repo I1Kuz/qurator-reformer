@@ -53,6 +53,7 @@ def _release(tag: str = "v1.2.0", **over: Any) -> dict[str, Any]:
         "assets": [
             {"name": setup, "browser_download_url": f"{_DL}/{tag}/{setup}", "size": 120_000_000},
             {"name": "SHA256SUMS.txt", "browser_download_url": f"{_DL}/{tag}/SHA256SUMS.txt", "size": 300},
+            {"name": "SHA256SUMS.txt.sig", "browser_download_url": f"{_DL}/{tag}/SHA256SUMS.txt.sig", "size": 514},
             {"name": f"BS-RoFormer-Infer-Studio-v{ver}-win64-portable.zip", "browser_download_url": f"{_DL}/{tag}/x.zip", "size": 9},
         ],
     }
@@ -70,6 +71,7 @@ def test_parse_release_picks_installer_and_sums() -> None:
     assert info.installer is not None and info.installer.name.endswith("-Setup-win64.exe")
     assert info.installer.size == 120_000_000
     assert info.sums is not None and info.sums.name == "SHA256SUMS.txt"
+    assert info.signature is not None and info.signature.name == "SHA256SUMS.txt.sig"
 
 
 def test_parse_release_rejects_drafts_prereleases_and_bad_tags() -> None:
@@ -85,9 +87,10 @@ def test_assets_from_other_repos_or_tags_are_ignored() -> None:
     assets: list[dict[str, Any]] = data["assets"]
     assets[0]["browser_download_url"] = "https://evil.example/setup.exe"
     assets[1]["browser_download_url"] = "https://github.com/someone/else/releases/download/v1.2.0/SHA256SUMS.txt"
+    assets[2]["browser_download_url"] = "https://github.com/someone/else/releases/download/v1.2.0/SHA256SUMS.txt.sig"
     info = parse_release(data)
     assert info is not None
-    assert info.installer is None and info.sums is None
+    assert info.installer is None and info.sums is None and info.signature is None
 
 
 def test_installer_for_another_version_or_oversized_is_ignored() -> None:

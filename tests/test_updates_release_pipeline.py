@@ -1,4 +1,4 @@
-"""Release pipeline for auto-updates: silent install relaunches the app; the installer is signed.
+"""Release pipeline for auto-updates: silent install relaunches the app; the checksums are signed.
 
 Inno Setup and GitHub Actions cannot run here, so these check the wiring as text.
 """
@@ -28,13 +28,15 @@ def test_silent_update_relaunches_app_as_the_user() -> None:
     assert "WizardSilent" in func.group(0) and "{param:relaunch|0}" in func.group(0)
 
 
-def test_release_signs_installer_before_checksums() -> None:
+def test_release_signs_checksums_before_publishing() -> None:
     text = _RELEASE.read_text(encoding="utf-8")
-    build = text.index("Build Windows Setup installer")
-    sign = text.index("signpath/github-action-submit-signing-request@")
-    verify = text.index("Get-AuthenticodeSignature")
     sums = text.index("Generate SHA256SUMS.txt")
-    assert build < sign < verify < sums
-    # Signing runs only once SignPath is configured, so releases keep working before approval.
-    assert text.count("if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}") >= 3
-    assert "${{ secrets.SIGNPATH_API_TOKEN }}" in text
+    sign = text.index("sign_release.ps1")
+    publish = text.index("softprops/action-gh-release@")
+    assert sums < sign < publish
+    assert "dist/release/SHA256SUMS.txt.sig" in text[publish:]
+    # Only the signing step sees the key, and it always runs: an unsigned release must not be published.
+    assert text.count("${{ secrets.UPDATE_SIGNING_KEY }}") == 1
+    step = text[text.rindex("- name:", 0, sign) : text.index("- name:", sign)]
+    assert "${{ secrets.UPDATE_SIGNING_KEY }}" in step
+    assert "if:" not in step and "continue-on-error" not in step
