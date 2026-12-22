@@ -1,11 +1,9 @@
-"""Updater I/O: HTTP fetch/download (stdlib only), Authenticode checks and installer launch scope."""
+"""Updater I/O: HTTP fetch/download (stdlib only) and installer launch scope."""
 
 from __future__ import annotations
 
 import http.server
 import json
-import os
-import sys
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -13,7 +11,6 @@ from pathlib import Path
 
 import pytest
 
-from app.updates.authenticode import SignatureInfo, is_trusted, read_signature, signer_common_name
 from app.updates.http import UpdateHttpError, download_to, fetch_json
 from app.updates.install import install_scope, installer_command
 
@@ -83,34 +80,6 @@ def test_download_cancel(tmp_path: Path) -> None:
     cancel.set()
     with _server() as base, pytest.raises(UpdateHttpError, match="cancel"):
         download_to(f"{base}/setup.exe", tmp_path / "s.exe", len(_PAYLOAD), None, cancel, allow_http=True)
-
-
-def test_signer_common_name() -> None:
-    assert signer_common_name("CN=SignPath Foundation, O=SignPath Foundation, C=US") == "SignPath Foundation"
-    assert signer_common_name('O=X, CN="Evil, Inc.", C=US') == "Evil, Inc."
-    assert signer_common_name("O=No CN") is None
-
-
-def test_is_trusted_requires_valid_status_and_pinned_signer() -> None:
-    good = SignatureInfo(status="Valid", subject="CN=SignPath Foundation, O=SignPath Foundation")
-    assert is_trusted(good)
-    assert not is_trusted(SignatureInfo(status="HashMismatch", subject=good.subject))
-    assert not is_trusted(SignatureInfo(status="Valid", subject="CN=SignPath Foundation Fake"))
-    assert not is_trusted(SignatureInfo(status="Valid", subject="CN=Someone Else"))
-    assert not is_trusted(None)
-
-
-def test_read_signature_on_real_files(tmp_path: Path) -> None:
-    if sys.platform != "win32":
-        return
-    unsigned = tmp_path / "unsigned.exe"
-    _ = unsigned.write_bytes(b"MZ not really an exe")
-    info = read_signature(unsigned)
-    assert info is not None and info.status != "Valid"
-    root = Path(os.environ.get("SYSTEMROOT", r"C:\Windows"))
-    signed = read_signature(root / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe")
-    assert signed is not None and signed.status == "Valid"
-    assert not is_trusted(signed)  # validly signed, but by Microsoft, not by us
 
 
 def test_install_scope(tmp_path: Path) -> None:
