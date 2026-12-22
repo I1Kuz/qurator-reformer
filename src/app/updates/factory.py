@@ -10,17 +10,22 @@ from collections.abc import Callable
 from pathlib import Path
 
 from app.core.version import APP_VERSION
-from app.updates.authenticode import read_signature
 from app.updates.http import download_to, fetch_json
 from app.updates.install import install_scope, launch_installer
 from app.updates.release import LATEST_RELEASE_API, ReleaseInfo, parse_release, parse_version
 from app.updates.service import Emit, UpdateDeps, UpdateService, UpdateSettingsManager
+from app.updates.signing import verify_signature
+from app.updates.update_key import UPDATE_KEY_MODULUS
 
 DOWNLOAD_DIR_NAME = "bsr-update"
 
 
 def fetch_latest_release() -> ReleaseInfo | None:
     return parse_release(fetch_json(LATEST_RELEASE_API))
+
+
+def verify_release_sums(sums: bytes, signature: bytes) -> bool:
+    return verify_signature(sums, signature, UPDATE_KEY_MODULUS)
 
 
 def create_update_service(
@@ -48,7 +53,7 @@ def create_update_service(
         deps=UpdateDeps(
             fetch_release=fetch_latest_release,
             download=download_to,
-            read_signature=read_signature,
+            verify_sums=verify_release_sums,
             launch=launch_installer,
         ),
     )

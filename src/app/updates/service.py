@@ -1,8 +1,9 @@
 """Update flow: check GitHub at startup, ask the user, then download, verify and install.
 
 Nothing is downloaded or installed unless the user presses Install. The installer runs only if
-its SHA-256 matches the release's SHA256SUMS.txt AND it carries a valid Authenticode signature
-from the pinned signer; otherwise the user is pointed to the release page instead.
+SHA256SUMS.txt is signed with the owner's key (app.updates.signing) AND its SHA-256 matches that
+file; otherwise the user is pointed to the release page instead. The sums name the installer with its
+version, so old signed sums cannot be passed off as a newer release.
 """
 
 from __future__ import annotations
@@ -17,7 +18,6 @@ from typing import Any, Protocol, final
 
 from app.core.i18n import get_translations
 from app.core.logging import get_logger
-from app.updates.authenticode import SignatureInfo, is_trusted
 from app.updates.http import DownloadProgress, UpdateHttpError
 from app.updates.install import InstallScope, installer_command
 from app.updates.release import ReleaseInfo, Version, is_newer, parse_sums
@@ -44,7 +44,7 @@ class UpdateSettingsManager(Protocol):
 class UpdateDeps:
     fetch_release: Callable[[], ReleaseInfo | None]
     download: Downloader
-    read_signature: Callable[[Path], SignatureInfo | None]
+    verify_sums: Callable[[bytes, bytes], bool]  # (SHA256SUMS.txt, its signature)
     launch: Callable[[list[str]], None]
 
 
@@ -88,12 +88,15 @@ class UpdateService:
     # -- state ---------------------------------------------------------------
     def _can_install(self) -> bool:
         r = self._release
-        return r is not None and self._scope != "portable" and r.installer is not None and r.sums is not None
+        return r is not None and self._scope != "portable" and None not in (r.installer, r.sums, r.signature)
 
     def _manual_reason(self) -> str:
         t = get_translations().updates
         if self._scope == "portable":
             return t.manual_portable
+        r = self._release
+        if r is not None and r.installer is not None and r.signature is None:
+            return t.manual_unsigned
         return "" if self._can_install() else t.manual_no_assets
 
     def state(self) -> dict[str, Any]:
@@ -165,7 +168,7 @@ class UpdateService:
         with self._lock:
             release = self._release
             allowed = self._phase in ("available", "error") and self._can_install()
-        if release is None or not allowed or release.installer is None or release.sums is None:
+        if release is None or not allowed or release.installer is None:
             return self.state()
         self._cancel.clear()
         t = get_translations().updates
@@ -174,9 +177,10 @@ class UpdateService:
         try:
             _ = self._set("downloading", message=t.downloading)
             target_dir.mkdir(parents=True, exist_ok=True)
-            sums_path = target_dir / release.sums.name
-            self._deps.download(release.sums.url, sums_path, release.sums.size, None, self._cancel)
-            expected = parse_sums(sums_path.read_text(encoding="utf-8-sig")).get(release.installer.name)
+            expected = self._signed_installer_hash(release, target_dir)
+            if expected is None:
+                logger.warning("Update %s is not signed with the trusted key", release.version_text)
+                return self._set("manual", message=t.manual_unsigned)
 
             last_pct = [-1]
 
@@ -194,18 +198,28 @@ class UpdateService:
             return self._set("error", message=t.err_download)
         return self._verify_and_launch(release, setup, expected)
 
-    def _verify_and_launch(self, release: ReleaseInfo, setup: Path, expected: str | None) -> dict[str, Any]:
+    def _signed_installer_hash(self, release: ReleaseInfo, target_dir: Path) -> str | None:
+        """The installer's SHA-256 from SHA256SUMS.txt; None unless that file is signed with our key and lists it."""
+        if release.installer is None or release.sums is None or release.signature is None:
+            return None
+        contents: list[bytes] = []
+        for asset in (release.sums, release.signature):
+            path = target_dir / asset.name
+            self._deps.download(asset.url, path, asset.size, None, self._cancel)
+            contents.append(path.read_bytes())
+        sums, signature = contents
+        if not self._deps.verify_sums(sums, signature):
+            return None
+        return parse_sums(sums.decode("utf-8-sig")).get(release.installer.name)
+
+    def _verify_and_launch(self, release: ReleaseInfo, setup: Path, expected: str) -> dict[str, Any]:
         t = get_translations().updates
         _ = self._set("verifying", message=t.verifying)
-        if expected is None or _sha256(setup) != expected:
+        if _sha256(setup) != expected:
             logger.warning("Update %s failed its checksum", release.version_text)
             with contextlib.suppress(OSError):
                 setup.unlink()
             return self._set("error", message=t.err_checksum)
-        signature = self._deps.read_signature(setup)
-        if not is_trusted(signature):
-            logger.warning("Update %s is not signed by the trusted publisher: %s", release.version_text, signature)
-            return self._set("manual", message=t.manual_unsigned)
         try:
             self._deps.launch(installer_command(setup, self._scope))
         except (OSError, ValueError) as exc:

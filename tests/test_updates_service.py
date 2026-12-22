@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from app.updates.authenticode import SignatureInfo
 from app.updates.http import DownloadProgress, UpdateHttpError
 from app.updates.install import InstallScope
 from app.updates.release import UPDATE_REPO, ReleaseAsset, ReleaseInfo
@@ -17,7 +16,7 @@ from app.updates.service import Downloader, UpdateDeps, UpdateService
 SETUP = b"signed installer bytes" * 100
 SETUP_NAME = "BS-RoFormer-Infer-Studio-v1.2.0-Setup-win64.exe"
 _DL = f"https://github.com/{UPDATE_REPO}/releases/download/v1.2.0"
-_GOOD_SIG = SignatureInfo(status="Valid", subject="CN=SignPath Foundation, O=SignPath Foundation")
+_GOOD_SIG = b"good signature"
 
 
 @dataclass
@@ -35,7 +34,7 @@ class _SettingsManager:
         self.saves += 1
 
 
-def _release(*, installer: bool = True, sums: bool = True) -> ReleaseInfo:
+def _release(*, installer: bool = True, sums: bool = True, signature: bool = True) -> ReleaseInfo:
     return ReleaseInfo(
         version=(1, 2, 0),
         tag="v1.2.0",
@@ -43,6 +42,7 @@ def _release(*, installer: bool = True, sums: bool = True) -> ReleaseInfo:
         page_url=f"https://github.com/{UPDATE_REPO}/releases/tag/v1.2.0",
         installer=ReleaseAsset(SETUP_NAME, f"{_DL}/{SETUP_NAME}", len(SETUP)) if installer else None,
         sums=ReleaseAsset("SHA256SUMS.txt", f"{_DL}/SHA256SUMS.txt", 100) if sums else None,
+        signature=ReleaseAsset("SHA256SUMS.txt.sig", f"{_DL}/SHA256SUMS.txt.sig", 514) if signature else None,
     )
 
 
@@ -51,8 +51,9 @@ class _Fakes:
     release: ReleaseInfo | None = field(default_factory=_release)
     setup_bytes: bytes = SETUP
     sums_hash: str = hashlib.sha256(SETUP).hexdigest()
-    signature: SignatureInfo | None = _GOOD_SIG
+    signature: bytes = _GOOD_SIG
     fail_fetch: bool = False
+    downloaded: list[str] = field(default_factory=list)
     launched: list[list[str]] = field(default_factory=list)
     quits: int = 0
     events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
@@ -63,10 +64,20 @@ class _Fakes:
         return self.release
 
     def download(self, url: str, dest: Path, size: int, progress: DownloadProgress | None, cancel: threading.Event | None) -> None:
-        data = f"{self.sums_hash}  {SETUP_NAME}\n".encode() if url.endswith("SHA256SUMS.txt") else self.setup_bytes
+        self.downloaded.append(dest.name)
+        if url.endswith("SHA256SUMS.txt"):
+            data = self.sums()
+        else:
+            data = self.signature if url.endswith(".sig") else self.setup_bytes
         _ = dest.write_bytes(data)
         if progress is not None:
             progress(len(data), size)
+
+    def sums(self) -> bytes:
+        return f"{self.sums_hash}  {SETUP_NAME}\n".encode()
+
+    def verify(self, sums: bytes, signature: bytes) -> bool:
+        return sums == self.sums() and signature == _GOOD_SIG
 
     def quit(self) -> None:
         self.quits += 1
@@ -92,7 +103,7 @@ def _service(
         deps=UpdateDeps(
             fetch_release=fakes.fetch,
             download=download or fakes.download,
-            read_signature=lambda _p: fakes.signature,
+            verify_sums=fakes.verify,
             launch=fakes.launched.append,
         ),
     )
@@ -161,24 +172,40 @@ def test_checksum_mismatch_never_runs_installer(tmp_path: Path) -> None:
     assert not list((tmp_path / "dl").rglob("*.exe"))
 
 
-def test_unsigned_installer_falls_back_to_manual_download(tmp_path: Path) -> None:
-    for sig in (None, SignatureInfo("NotSigned", ""), SignatureInfo("Valid", "CN=Someone Else")):
-        fakes = _Fakes(signature=sig)
-        svc, _ = _service(tmp_path / sig.__repr__().replace(" ", "")[:40], fakes)
-        _ = svc.check_now()
-        state = svc.install_now()
-        assert state["phase"] == "manual", sig
-        assert state["can_install"] is False
-        assert not fakes.launched and fakes.quits == 0
+def test_bad_signature_stops_before_the_installer_is_downloaded(tmp_path: Path) -> None:
+    fakes = _Fakes(signature=b"signed by someone else")
+    svc, _ = _service(tmp_path, fakes)
+    _ = svc.check_now()
+    state = svc.install_now()
+    assert state["phase"] == "manual" and state["message"]
+    assert state["can_install"] is False
+    assert SETUP_NAME not in fakes.downloaded
+    assert not fakes.launched and fakes.quits == 0
+
+
+def test_installer_missing_from_signed_sums_is_not_run(tmp_path: Path) -> None:
+    fakes = _Fakes()
+    svc, _ = _service(tmp_path, fakes)
+    _ = svc.check_now()
+    fakes.sums = lambda: b"ab" * 32 + b"  BS-RoFormer-Infer-Studio-v1.1.0-Setup-win64.exe\n"  # old, validly signed sums
+    assert svc.install_now()["phase"] == "manual"
+    assert SETUP_NAME not in fakes.downloaded
+    assert not fakes.launched and fakes.quits == 0
 
 
 def test_portable_or_missing_assets_offer_manual_download_only(tmp_path: Path) -> None:
-    for fakes, scope in ((_Fakes(), "portable"), (_Fakes(release=_release(installer=False)), "all"), (_Fakes(release=_release(sums=False)), "all")):
+    cases: list[tuple[_Fakes, InstallScope]] = [
+        (_Fakes(), "portable"),
+        (_Fakes(release=_release(installer=False)), "all"),
+        (_Fakes(release=_release(sums=False)), "all"),
+        (_Fakes(release=_release(signature=False)), "all"),
+    ]
+    for fakes, scope in cases:
         svc, _ = _service(tmp_path, fakes, scope=scope)
         state = svc.check_now()
-        assert state["phase"] == "available" and state["can_install"] is False
+        assert state["phase"] == "available" and state["can_install"] is False and state["message"]
         assert svc.install_now()["phase"] == "available"  # refused, nothing downloaded
-        assert not fakes.launched
+        assert not fakes.launched and not fakes.downloaded
 
 
 def test_install_without_offer_is_refused(tmp_path: Path) -> None:

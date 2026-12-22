@@ -14,9 +14,11 @@ UPDATE_REPO = "I1Kuz/qurator-reformer"
 LATEST_RELEASE_API = f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{UPDATE_REPO}/releases"
 SUMS_NAME = "SHA256SUMS.txt"
+SIGNATURE_NAME = f"{SUMS_NAME}.sig"
 
 MAX_INSTALLER_BYTES = 4 * 1024**3
 MAX_SUMS_BYTES = 64 * 1024
+MAX_SIGNATURE_BYTES = 4 * 1024
 MAX_NOTES_CHARS = 20_000
 
 _VERSION_RE = re.compile(r"^v?(\d{1,4})\.(\d{1,4})\.(\d{1,4})$")
@@ -53,6 +55,7 @@ class ReleaseInfo:
     page_url: str
     installer: ReleaseAsset | None
     sums: ReleaseAsset | None
+    signature: ReleaseAsset | None
 
     @property
     def version_text(self) -> str:
@@ -71,9 +74,13 @@ def _asset(raw: object, tag: str) -> ReleaseAsset | None:
     return ReleaseAsset(name=name, url=url, size=size)
 
 
-def _pick_assets(raw_assets: object, tag: str, version: Version) -> tuple[ReleaseAsset | None, ReleaseAsset | None]:
+def _pick_assets(
+    raw_assets: object, tag: str, version: Version
+) -> tuple[ReleaseAsset | None, ReleaseAsset | None, ReleaseAsset | None]:
+    """Returns the installer, SHA256SUMS.txt and its signature."""
     installer: ReleaseAsset | None = None
     sums: ReleaseAsset | None = None
+    signature: ReleaseAsset | None = None
     items = cast(list[object], raw_assets) if isinstance(raw_assets, list) else []
     for raw in items:
         asset = _asset(raw, tag)
@@ -84,7 +91,9 @@ def _pick_assets(raw_assets: object, tag: str, version: Version) -> tuple[Releas
             installer = asset
         elif asset.name == SUMS_NAME and asset.size <= MAX_SUMS_BYTES:
             sums = asset
-    return installer, sums
+        elif asset.name == SIGNATURE_NAME and asset.size <= MAX_SIGNATURE_BYTES:
+            signature = asset
+    return installer, sums, signature
 
 
 def parse_release(raw: object) -> ReleaseInfo | None:
@@ -102,8 +111,16 @@ def parse_release(raw: object) -> ReleaseInfo | None:
     notes = body[:MAX_NOTES_CHARS] if isinstance(body, str) else ""
     html_url = data.get("html_url")
     page_url = html_url if isinstance(html_url, str) and html_url.startswith(f"{RELEASES_PAGE}/") else RELEASES_PAGE
-    installer, sums = _pick_assets(data.get("assets"), tag, version)
-    return ReleaseInfo(version=version, tag=tag, notes=notes, page_url=page_url, installer=installer, sums=sums)
+    installer, sums, signature = _pick_assets(data.get("assets"), tag, version)
+    return ReleaseInfo(
+        version=version,
+        tag=tag,
+        notes=notes,
+        page_url=page_url,
+        installer=installer,
+        sums=sums,
+        signature=signature,
+    )
 
 
 def parse_sums(text: str) -> dict[str, str]:
